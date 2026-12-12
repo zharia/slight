@@ -39,8 +39,8 @@ jobs:
       - name: Compare previous revision with candidate
         shell: bash
         env:
-          BASELINE_SHA: \${{ github.event.before }}
-          CANDIDATE_SHA: \${{ github.sha }}
+          BASELINE_SHA: ${{ github.event.before }}
+          CANDIDATE_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           if [[ -z "$BASELINE_SHA" || "$BASELINE_SHA" =~ ^0+$ ]]; then
@@ -56,7 +56,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: benchmark-regression-core-\${{ github.sha }}
+          name: benchmark-regression-core-${{ github.sha }}
           path: benchmark-regression.json
           if-no-files-found: ignore
           retention-days: 14
