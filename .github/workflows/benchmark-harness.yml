@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - benchmarks/**
+      - scripts/collect_benchmark_data.py
       - pixi.toml
       - pixi.lock
       - .github/workflows/benchmark-harness.yml
@@ -35,6 +36,8 @@ jobs:
         with:
           pixi-version: v0.77.1
           cache: true
+      - name: Validate benchmark data collector syntax
+        run: python3 -m py_compile scripts/collect_benchmark_data.py
       - name: Compile benchmark harness without executing benchmarks
         run: pixi run mojo build -I . benchmarks/run.mojo -o /tmp/slight-benchmark-runner
       - name: Validate benchmark regime and group CLI without running benchmarks
