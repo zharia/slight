@@ -428,7 +428,8 @@ def run[
     func: def (mut Bencher, String) raises capturing,
     name: String,
 ](mut m: Bench, csv_path: String, file_bytes: Int) raises:
-    m.bench_with_input[String, func](BenchId(name), csv_path, [_bytes_measure(file_bytes)])
+    if _benchmark_selected(name):
+        m.bench_with_input[String, func](BenchId(name), csv_path, [_bytes_measure(file_bytes)])
 
 
 comptime CSVTabBenchFn[origin: ImmOrigin] = def (mut Bencher, CSVTabBenchContext[origin]) raises capturing thin
