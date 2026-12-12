@@ -6,8 +6,6 @@ on:
     paths:
       - slight/**
       - benchmarks/**
-      - scripts/collect_benchmark_data.py
-      - scripts/compare_benchmark_commits.py
       - pixi.toml
       - pixi.lock
 
