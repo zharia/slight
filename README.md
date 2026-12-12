@@ -169,10 +169,15 @@ different: it transfers no opportunity to retry, so its failure path must
 preserve any native state SQLite may still reference. The tests retain the raw
 native handle solely to clean up after verifying that behaviour.
 
-The suite currently focuses on statement-driven `SQLITE_BUSY` paths. Separate
-BLOB, backup, and virtual-table module lifetime tests remain useful extensions;
-they should be added when those resource-specific lifecycle paths can be
-exercised deterministically without relying on undefined ownership behaviour.
+The virtual-table tests also register a module, force a retryable
+`SQLITE_BUSY` close with an independently owned native statement, and then
+query the virtual table successfully before retrying shutdown. This verifies
+that the module allocation remains alive while SQLite still owns a live
+connection and may invoke its callbacks.
+
+BLOB and backup lifecycle tests remain useful extensions. They should be added
+with deterministic resource fixtures so each test proves the relevant SQLite
+lifetime contract rather than depending on undefined ownership behaviour.
 
 ## Quick Start
 
