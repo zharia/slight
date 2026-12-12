@@ -50,25 +50,37 @@ def cpu_metadata() -> dict[str, Any]:
 
 
 def installed_sqlite_package() -> dict[str, Any] | None:
-    raw = command_output(["pixi", "list", "--json"])
-    if not raw:
-        return None
-    try:
-        packages = json.loads(raw)
-    except json.JSONDecodeError:
-        return {"query": "pixi list --json", "raw": raw[:2000]}
-    if isinstance(packages, dict):
-        packages = packages.get("packages", [])
-    for package in packages if isinstance(packages, list) else []:
-        if str(package.get("name", "")).lower() in {"sqlite", "sqlite3"}:
-            return {
-                "name": package.get("name"),
-                "version": package.get("version"),
-                "build": package.get("build"),
-                "channel": package.get("channel"),
-            }
-    return None
+    raw_json = command_output(["pixi", "list", "--json"])
+    if raw_json:
+        try:
+            packages = json.loads(raw_json)
+            if isinstance(packages, dict):
+                packages = packages.get("packages", [])
+            for package in packages if isinstance(packages, list) else []:
+                if str(package.get("name", "")).lower() in {"sqlite", "libsqlite", "sqlite3"}:
+                    return {
+                        "name": package.get("name"),
+                        "version": package.get("version"),
+                        "build": package.get("build"),
+                        "channel": package.get("channel"),
+                        "source": "pixi list --json",
+                    }
+        except (json.JSONDecodeError, AttributeError):
+            pass
 
+    # Pixi's human-readable listing is a portable fallback across CLI versions.
+    raw_text = command_output(["pixi", "list"])
+    if raw_text:
+        for line in raw_text.splitlines():
+            match = re.match(r"^\\s*(sqlite|libsqlite|sqlite3)\\s+(\\S+)\\s+(\\S+)", line, re.IGNORECASE)
+            if match:
+                return {
+                    "name": match.group(1),
+                    "version": match.group(2),
+                    "build": match.group(3),
+                    "source": "pixi list",
+                }
+    return None
 
 def parse_samples(report: str) -> list[dict[str, Any]]:
     samples: list[dict[str, Any]] = []
@@ -81,11 +93,12 @@ def parse_samples(report: str) -> list[dict[str, Any]]:
             continue
         name, metric, iterations, minimum, mean, maximum, duration = cells
         try:
+            metric_ms = float(metric)
             repetition_counts[name] = repetition_counts.get(name, 0) + 1
             samples.append({
                 "benchmark": name,
                 "repetition": repetition_counts[name],
-                "metric": metric,
+                "metric_ms": metric_ms,
                 "iterations": int(iterations),
                 "min_ms": float(minimum),
                 "mean_ms": float(mean),
