@@ -141,13 +141,18 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="slight-benchmark-") as temporary:
         root = Path(temporary)
         baseline_tree = root / "baseline"
-        candidate_tree = root / "candidate"
-        worktrees = [baseline_tree, candidate_tree]
+        current_revision = run(["git", "rev-parse", "HEAD"], repo).strip()
+        candidate_tree = repo if args.candidate == current_revision else root / "candidate"
+        worktrees = [baseline_tree]
+        if candidate_tree != repo:
+            worktrees.append(candidate_tree)
         try:
             checkout_revision(repo, args.baseline, baseline_tree)
-            checkout_revision(repo, args.candidate, candidate_tree)
+            if candidate_tree != repo:
+                checkout_revision(repo, args.candidate, candidate_tree)
             # Reuse each revision's worktree and Pixi environment across three
-            # paired comparisons. This avoids repeated environment creation.
+            # paired comparisons. The current candidate checkout also reuses
+            # the environment installed by setup-pixi.
             b1 = benchmark(baseline_tree, "baseline-1", args.baseline, args.group, expected)
             c1 = benchmark(candidate_tree, "candidate-1", args.candidate, args.group, expected)
             c2 = benchmark(candidate_tree, "candidate-2", args.candidate, args.group, expected)
