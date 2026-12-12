@@ -183,8 +183,14 @@ def classify_comparison(
         change > threshold_percent / 2 and absolute > minimum_absolute_ms
         for change, absolute in zip(changes, absolute_changes)
     )
+    noisy_pairs = pair_spread > threshold_percent * 2 and any(
+        abs(change) > minimum_absolute_ms
+        for change in absolute_changes
+    )
     if regression_pairs >= 2:
         status = "regression"
+    elif noisy_pairs:
+        status = "inconclusive"
     elif advisory_pairs >= 2:
         status = "advisory"
     else:
@@ -237,6 +243,7 @@ def main() -> int:
 
     comparisons = []
     regression = False
+    inconclusive = False
     for name in sorted(expected):
         baseline_pair = [median(b1[name]), median(b2[name]), median(b3[name])]
         candidate_pair = [median(c1[name]), median(c2[name]), median(c3[name])]
@@ -255,12 +262,16 @@ def main() -> int:
         )
         if status == "regression":
             regression = True
+        elif status == "inconclusive":
+            inconclusive = True
         comparisons.append({
             "benchmark": name,
             "baseline_median_ms": baseline_pair,
             "candidate_median_ms": candidate_pair,
             "change_percent_by_pair": changes,
+            "absolute_change_ms_by_pair": absolute_changes,
             "median_change_percent": median_change,
+            "median_absolute_change_ms": median_absolute_change,
             "pair_spread_percent": pair_spread,
             "status": status,
         })
@@ -296,13 +307,20 @@ def main() -> int:
             "minimum_absolute_change_ms": args.minimum_absolute_ms,
         },
         "comparisons": comparisons,
-        "overall": "regression" if regression else "pass",
+        "overall": (
+            "regression" if regression else
+            "inconclusive" if inconclusive else
+            "pass"
+        ),
     }
     args.output.write_text(json.dumps(result, indent=2) + "\n")
     print(f"\nComparison report: {args.output}")
     if regression:
         print("Confirmed performance regression candidate.")
         return 1
+    if inconclusive:
+        print("Performance comparison is inconclusive due to pair-to-pair variability.")
+        return 2
     return 0
 
 
