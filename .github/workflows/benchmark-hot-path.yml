@@ -43,11 +43,11 @@ jobs:
           pixi run benchmarks-hot-path --group "${{ inputs.group }}" | tee "benchmark-hot-path-${{ inputs.group }}.txt"
       - name: Collect benchmark metadata and structured samples
         run: |
-          python3 scripts/collect_benchmark_data.py \\
-            --report "benchmark-hot-path-${{ inputs.group }}.txt" \\
-            --regime hot-path \\
-            --group "${{ inputs.group }}" \\
-            --metadata benchmark-environment.json \\
+          python3 scripts/collect_benchmark_data.py \
+            --report "benchmark-hot-path-${{ inputs.group }}.txt" \
+            --regime hot-path \
+            --group "${{ inputs.group }}" \
+            --metadata benchmark-environment.json \
             --results benchmark-results.json
       - name: Retain benchmark report
         uses: actions/upload-artifact@v6
