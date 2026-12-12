@@ -160,9 +160,16 @@ benchmark runs are not silently displaced by unrelated benchmark workflows.
 
 The scheduled/manual Core, Hot-path, and Extended workflows are separate from
 ordinary build and correctness checks. The additional Core regression workflow
-is intentionally triggered by benchmark-relevant pushes to `main`. The
-benchmark-harness check validates the collector, comparator syntax, and CLI
-without executing performance benchmarks. The existing
+is intentionally triggered by benchmark-relevant pushes to `main`. For each
+push it runs Core plus every affected Hot-path group. The changed-file mapping
+is maintained in `scripts/benchmark_affected_groups.py` and covered by unit
+tests: connection and low-level C changes conservatively exercise all groups;
+statement/binding and type changes exercise execute, statement, and query;
+row/result changes exercise query; transaction, UDF, and virtual-table changes
+exercise their respective groups. Unknown implementation modules default to
+all groups rather than silently receiving no targeted coverage. The
+benchmark-harness check validates the collector, comparator, impact mapping,
+and CLI without executing performance benchmarks. The existing
 `pixi run benchmarks` command remains available for the complete suite with
 its historical relative-report behaviour.
 
