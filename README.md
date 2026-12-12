@@ -156,20 +156,21 @@ pending run per concurrency group; dispatch benchmark workflows sequentially
 when collecting a complete set so a newer pending run does not replace an
 earlier one.
 
-These workflows are intentionally not triggered by ordinary pushes or pull
-requests. The separate benchmark-harness check validates the collector and
-CLI without executing performance benchmarks. The existing
+The scheduled/manual Core, Hot-path, and Extended workflows are separate from
+ordinary build and correctness checks. The additional Core regression workflow
+is intentionally triggered by benchmark-relevant pushes to `main`. The
+benchmark-harness check validates the collector, comparator syntax, and CLI
+without executing performance benchmarks. The existing
 `pixi run benchmarks` command remains available for the complete suite with
 its historical relative-report behaviour.
 
 ### Interpreting the current results
 
-The harness performs five independent repetitions per benchmark. The reported
-minimum, mean, and maximum therefore describe repeated samples rather than a
-single timing value. This is an initial sampling configuration, not proof that
-five repetitions are sufficient for every workload: platform-specific
-baselines and repeated-run noise analysis are still required before setting
-statistically defensible regression thresholds.
+Each benchmark invocation performs five independent repetitions. The Core
+regression workflow runs two baseline and two candidate invocations on the same
+runner, yielding ten individual samples per revision and workload. This is a
+practical cloud-runner guard, not a claim that five repetitions alone establish
+statistical certainty.
 
 The **Performance Regression - Core** workflow runs when benchmark-relevant
 source or dependency files change on `main`. It compares the previous revision
