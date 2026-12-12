@@ -184,8 +184,8 @@ def classify_comparison(
         for change, absolute in zip(changes, absolute_changes)
     )
     noisy_pairs = pair_spread > threshold_percent * 2 and any(
-        abs(change) > minimum_absolute_ms
-        for change in absolute_changes
+        abs(absolute) > minimum_absolute_ms
+        for absolute in absolute_changes
     )
     if regression_pairs >= 2:
         status = "regression"
