@@ -10,7 +10,6 @@ on:
       - scripts/compare_benchmark_commits.py
       - pixi.toml
       - pixi.lock
-      - .github/workflows/benchmark-regression.yml
 
 permissions:
   contents: read
