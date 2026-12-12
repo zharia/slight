@@ -416,63 +416,69 @@ def main() raises:
     config.show_progress = True
     var bench = Bench(config^)
 
-    var csv_path = String(pathlib._dir_of_current_file()) + "/data/bench.csv"
-    var file_bytes: Int
-    with open(csv_path, "r") as f:
-        file_bytes = f.read().byte_length()
-    
-    with Connection.open_in_memory() as conn:
-        load_module(conn)
-        conn.execute_batch(
-            t"CREATE VIRTUAL TABLE t USING csv(filename='{csv_path}', header=yes)"
-        )
+    if _benchmark_selected("csvtab_full_scan"):
+        var csv_path = String(pathlib._dir_of_current_file()) + "/data/bench.csv"
+        var file_bytes: Int
+        with open(csv_path, "r") as f:
+            file_bytes = f.read().byte_length()
+        
+        with Connection.open_in_memory() as conn:
+            load_module(conn)
+            conn.execute_batch(
+                t"CREATE VIRTUAL TABLE t USING csv(filename='{csv_path}', header=yes)"
+            )
 
-        var csv_tab_context = CSVTabBenchContext(csv_path, file_bytes, Pointer(to=conn))
-        run_with_context[bench_csvtab_full_scan[origin_of(conn)], "csvtab_full_scan"](bench, csv_tab_context)
-        run_with_context[bench_csvtab_count[origin_of(conn)], "csvtab_count"](bench, csv_tab_context)
-        run_with_context[bench_csvtab_filter[origin_of(conn)], "csvtab_filter"](bench, csv_tab_context)
-        run_with_context[bench_csvtab_create_and_drop[origin_of(conn)], "csvtab_connect"](bench, csv_tab_context)
+            var csv_tab_context = CSVTabBenchContext(csv_path, file_bytes, Pointer(to=conn))
+            run_with_context[bench_csvtab_full_scan[origin_of(conn)], "csvtab_full_scan"](bench, csv_tab_context)
+            run_with_context[bench_csvtab_count[origin_of(conn)], "csvtab_count"](bench, csv_tab_context)
+            run_with_context[bench_csvtab_filter[origin_of(conn)], "csvtab_filter"](bench, csv_tab_context)
+            run_with_context[bench_csvtab_create_and_drop[origin_of(conn)], "csvtab_connect"](bench, csv_tab_context)
 
-    # execute / execute_batch
-    with Connection.open_in_memory() as conn:
-        conn.execute_batch("CREATE TABLE t (id INTEGER, name TEXT, value REAL)")
-        run[bench_connect_overhead, "connect_overhead"](bench)
-        run[bench_execute_single_insert, "execute_single_insert"](bench, conn)
-        run[bench_execute_batch, "execute_batch"](bench, conn)
+    if _benchmark_selected("connect_overhead") or _benchmark_selected("execute_single_insert"):
+        # execute / execute_batch
+        with Connection.open_in_memory() as conn:
+            conn.execute_batch("CREATE TABLE t (id INTEGER, name TEXT, value REAL)")
+            run[bench_connect_overhead, "connect_overhead"](bench)
+            run[bench_execute_single_insert, "execute_single_insert"](bench, conn)
+            run[bench_execute_batch, "execute_batch"](bench, conn)
 
-    # prepare / bind / reset
-    with Connection.open_in_memory() as conn:
-        conn.execute_batch("CREATE TABLE t (id INTEGER, name TEXT, value REAL)")
-        run[bench_prepare, "statement_prepare"](bench, conn)
-        run[bench_bind_positional, "statement_bind_positional"](bench, conn)
-        run[bench_bind_named, "statement_bind_named"](bench, conn)
-        run[bench_reset_and_rebind, "statement_reset_and_rebind"](bench, conn)
+    if _benchmark_selected("statement_prepare"):
+        # prepare / bind / reset
+        with Connection.open_in_memory() as conn:
+            conn.execute_batch("CREATE TABLE t (id INTEGER, name TEXT, value REAL)")
+            run[bench_prepare, "statement_prepare"](bench, conn)
+            run[bench_bind_positional, "statement_bind_positional"](bench, conn)
+            run[bench_bind_named, "statement_bind_named"](bench, conn)
+            run[bench_reset_and_rebind, "statement_reset_and_rebind"](bench, conn)
 
-    # row iteration / mapping
-    with Connection.open_in_memory() as conn:
-        conn.execute_batch("CREATE TABLE t (id INTEGER, name TEXT, value REAL)")
-        comptime sql = _build_insert_iteration_bench_data_sql[200]()
-        conn.execute_batch(sql)
-        run[bench_query_raw_rows, "query_raw_rows"](bench, conn)
-        run[bench_query_mapped, "query_mapped"](bench, conn)
-        run[bench_query_typed_reflection, "query_typed_reflection"](bench, conn)
-        run[bench_one_row, "query_one_row"](bench, conn)
+    if _benchmark_selected("query_raw_rows"):
+        # row iteration / mapping
+        with Connection.open_in_memory() as conn:
+            conn.execute_batch("CREATE TABLE t (id INTEGER, name TEXT, value REAL)")
+            comptime sql = _build_insert_iteration_bench_data_sql[200]()
+            conn.execute_batch(sql)
+            run[bench_query_raw_rows, "query_raw_rows"](bench, conn)
+            run[bench_query_mapped, "query_mapped"](bench, conn)
+            run[bench_query_typed_reflection, "query_typed_reflection"](bench, conn)
+            run[bench_one_row, "query_one_row"](bench, conn)
 
-    # transactions / savepoints
-    with Connection.open_in_memory() as conn:
-        conn.execute_batch("CREATE TABLE t (id INTEGER)")
-        run[bench_transaction_commit, "transaction_commit"](bench, conn)
-        run[bench_transaction_rollback, "transaction_rollback"](bench, conn)
-        run[bench_savepoint_nested, "savepoint_nested"](bench, conn)
+    if _benchmark_selected("transaction_commit"):
+        # transactions / savepoints
+        with Connection.open_in_memory() as conn:
+            conn.execute_batch("CREATE TABLE t (id INTEGER)")
+            run[bench_transaction_commit, "transaction_commit"](bench, conn)
+            run[bench_transaction_rollback, "transaction_rollback"](bench, conn)
+            run[bench_savepoint_nested, "savepoint_nested"](bench, conn)
 
-    # scalar / aggregate / window functions
-    with Connection.open_in_memory() as conn:
-        comptime sql = _build_insert_function_bench_data_sql[200]()
-        conn.execute_batch("CREATE TABLE t (value INTEGER)")
-        conn.execute_batch(sql)
-        run[bench_udf_registration, "udf_registration"](bench)
-        run[bench_scalar_udf, "scalar_udf"](bench, conn)
-        run[bench_aggregate_udf, "aggregate_udf"](bench, conn)
-        run[bench_window_udf, "window_udf"](bench, conn)
+    if _benchmark_selected("udf_registration"):
+        # scalar / aggregate / window functions
+        with Connection.open_in_memory() as conn:
+            comptime sql = _build_insert_function_bench_data_sql[200]()
+            conn.execute_batch("CREATE TABLE t (value INTEGER)")
+            conn.execute_batch(sql)
+            run[bench_udf_registration, "udf_registration"](bench)
+            run[bench_scalar_udf, "scalar_udf"](bench, conn)
+            run[bench_aggregate_udf, "aggregate_udf"](bench, conn)
+            run[bench_window_udf, "window_udf"](bench, conn)
 
     run_benchmarks(bench)
