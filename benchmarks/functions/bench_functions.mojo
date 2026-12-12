@@ -6,11 +6,10 @@ Measures the cost of:
 - Aggregate UDF  — connect + table + register + `SELECT my_sum(value) FROM t` over 200 rows.
 - Window UDF     — connect + table + register + a windowed `OVER (...)` query over 200 rows.
 
-Each `do()` closure builds its own connection (and registers the UDF) from
-scratch -- capturing a `Connection` from the outer function scope into the
-closure passed to `Bencher.iter` triggers a `SQLITE_MISUSE` crash specific to
-the benchmark harness, so connect + table-create + registration cost is
-included in every measurement here.
+The harness creates and populates a fixed 200-row table before timing. The
+scalar, aggregate, and window cases register or replace their function on the
+reused connection and then execute a query. Connection, table, and row setup
+are excluded; function registration is included in the UDF query measurements.
 
 Run from the workspace root::
 
