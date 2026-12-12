@@ -25,7 +25,6 @@ from slight.connection import Connection
 # ===----------------------------------------------------------------------=== #
 
 
-@parameter
 def bench_connect_overhead(mut b: Bencher) raises:
     """Bare connection open, used as a baseline to subtract from the other
     benchmarks in this module."""
@@ -38,7 +37,6 @@ def bench_connect_overhead(mut b: Bencher) raises:
     b.iter[do]()
 
 
-@parameter
 def bench_execute_single_insert(mut b: Bencher, conn: Connection) raises:
     """One stable-key `INSERT OR REPLACE`."""
 
@@ -57,7 +55,6 @@ def _build_insert_sql[count: Int]() -> String:
         sql.write(t"INSERT OR REPLACE INTO t (id, name, value) VALUES ({i}, 'row', {i});")
     return sql^
 
-@parameter
 def bench_execute_batch(mut b: Bencher, conn: Connection) raises:
     """`execute_batch` with 100 stable-key `INSERT OR REPLACE` statements."""
     comptime sql = _build_insert_sql[100]()
