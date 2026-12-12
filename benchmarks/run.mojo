@@ -437,7 +437,7 @@ def main() raises:
     if _benchmark_selected("connect_overhead") or _benchmark_selected("execute_single_insert"):
         # execute / execute_batch
         with Connection.open_in_memory() as conn:
-            conn.execute_batch("CREATE TABLE t (id INTEGER, name TEXT, value REAL)")
+            conn.execute_batch("CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT, value REAL)")
             run[bench_connect_overhead, "connect_overhead"](bench)
             run[bench_execute_single_insert, "execute_single_insert"](bench, conn)
             run[bench_execute_batch, "execute_batch"](bench, conn)
@@ -465,7 +465,7 @@ def main() raises:
     if _benchmark_selected("transaction_commit"):
         # transactions / savepoints
         with Connection.open_in_memory() as conn:
-            conn.execute_batch("CREATE TABLE t (id INTEGER)")
+            conn.execute_batch("CREATE TABLE t (id INTEGER PRIMARY KEY)")
             run[bench_transaction_commit, "transaction_commit"](bench, conn)
             run[bench_transaction_rollback, "transaction_rollback"](bench, conn)
             run[bench_savepoint_nested, "savepoint_nested"](bench, conn)
