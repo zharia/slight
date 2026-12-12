@@ -150,11 +150,13 @@ comparisons. The environment file is a fingerprint of information exposed by
 the runner, not a guarantee of dedicated CPU time or isolation from cloud-host
 contention.
 
-The three performance workflows share a concurrency group so benchmark
-workflows do not intentionally overlap. GitHub Actions retains at most one
-pending run per concurrency group; dispatch benchmark workflows sequentially
-when collecting a complete set so a newer pending run does not replace an
-earlier one.
+Performance workflows do not share a GitHub Actions concurrency
+group. Each job runs on an isolated GitHub-hosted runner, so independent
+benchmark runs can proceed without contending for the same machine. This is
+intentional: GitHub Actions keeps at most one pending run per concurrency
+group, and a newer pending run can replace an older one. Avoiding a shared
+group ensures that relevant pushes and scheduled or manually dispatched
+benchmark runs are not silently displaced by unrelated benchmark workflows.
 
 The scheduled/manual Core, Hot-path, and Extended workflows are separate from
 ordinary build and correctness checks. The additional Core regression workflow
