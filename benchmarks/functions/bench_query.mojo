@@ -62,13 +62,13 @@ def _to_query_row(row: Row) raises -> QueryRow:
 # ===----------------------------------------------------------------------=== #
 
 
-def bench_query_raw_rows(mut b: Bencher, conn: Connection) raises:
+def bench_query_raw_rows(mut b: Bencher, mut conn: Connection) raises:
     """Iterate the harness's pre-populated 200-row table via `stmt.query()`,
     reading columns by index. Statement preparation and row traversal are timed;
     connection, schema, and data setup are excluded."""
 
-    @parameter
-    def do() raises:
+    @always_inline
+    def do() raises {mut conn}:
         var stmt = conn.prepare("SELECT id, name, value FROM t", PrepFlag.NONE)
         for row in stmt.query():
             _ = row.get[Int](0)
@@ -78,13 +78,13 @@ def bench_query_raw_rows(mut b: Bencher, conn: Connection) raises:
     b.iter[do]()
 
 
-def bench_query_mapped(mut b: Bencher, conn: Connection) raises:
+def bench_query_mapped(mut b: Bencher, mut conn: Connection) raises:
     """Map the harness's pre-populated 200-row table into `QueryRow` via an
     explicit closure. Statement preparation and mapping are timed; connection,
     schema, and data setup are excluded."""
 
-    @parameter
-    def do() raises:
+    @always_inline
+    def do() raises {mut conn}:
         var stmt = conn.prepare("SELECT id, name, value FROM t", PrepFlag.NONE)
         for _ in stmt.query[_to_query_row]():
             pass
@@ -92,13 +92,13 @@ def bench_query_mapped(mut b: Bencher, conn: Connection) raises:
     b.iter[do]()
 
 
-def bench_query_typed_reflection(mut b: Bencher, conn: Connection) raises:
+def bench_query_typed_reflection(mut b: Bencher, mut conn: Connection) raises:
     """Map the harness's pre-populated 200-row table into `QueryRow` via struct
     reflection (`query[T]`). Statement preparation and mapping are timed;
     connection, schema, and data setup are excluded."""
 
-    @parameter
-    def do() raises:
+    @always_inline
+    def do() raises {mut conn}:
         var stmt = conn.prepare("SELECT id, name, value FROM t", PrepFlag.NONE)
         for _ in stmt.query[QueryRow]():
             pass
@@ -106,13 +106,13 @@ def bench_query_typed_reflection(mut b: Bencher, conn: Connection) raises:
     b.iter[do]()
 
 
-def bench_one_row(mut b: Bencher, conn: Connection) raises:
+def bench_one_row(mut b: Bencher, mut conn: Connection) raises:
     """Fetch one row from the harness's pre-populated 200-row table via
     `Connection.one_row`. Query preparation and retrieval are timed; connection,
     schema, and data setup are excluded."""
 
-    @parameter
-    def do() raises:
+    @always_inline
+    def do() raises {mut conn}:
         _ = conn.one_row[_to_query_row]("SELECT id, name, value FROM t WHERE id = 100")
 
     b.iter[do]()
