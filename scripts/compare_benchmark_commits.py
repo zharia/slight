@@ -89,7 +89,7 @@ def benchmark(
         raise RuntimeError(
             f"{label} ({revision}) workload mismatch: "
             f"missing={sorted(expected - set(grouped))}, "
-            f"unexpected={sorted(set(grouped) - EXPECTED)}"
+            f"unexpected={sorted(set(grouped) - expected)}"
         )
     bad_counts = {name: len(values) for name, values in grouped.items() if len(values) < 5}
     if bad_counts:
