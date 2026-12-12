@@ -1,9 +1,9 @@
 """Benchmarks for transactions and savepoints.
 
 Measures the cost of:
-- Commit       — connect + create table + 50 inserts wrapped in a transaction, committed.
-- Rollback     — connect + create table + 50 inserts wrapped in a transaction, rolled back.
-- Savepoint    — connect + create table + a nested savepoint around a single insert.
+- Commit       — 50 stable-key replacement writes wrapped in a transaction, committed.
+- Rollback     — 50 stable-key replacement writes wrapped in a transaction, rolled back.
+- Savepoint    — a nested savepoint around one stable-key replacement write.
 
 The harness supplies a connection and table created outside the timed
 closures. The table has an integer primary key and each iteration writes the
@@ -30,7 +30,7 @@ comptime INSERT_COUNT = 50
 
 @parameter
 def bench_transaction_commit(mut b: Bencher, conn: Connection) raises:
-    """50 inserts wrapped in a transaction, committed at the end."""
+    """50 stable-key replacement writes wrapped in a transaction, committed at the end."""
 
     @parameter
     def do() raises:
@@ -44,7 +44,7 @@ def bench_transaction_commit(mut b: Bencher, conn: Connection) raises:
 
 @parameter
 def bench_transaction_rollback(mut b: Bencher, conn: Connection) raises:
-    """50 inserts wrapped in a transaction, rolled back at the end (the
+    """50 stable-key replacement writes wrapped in a transaction, rolled back at the
     default behavior on scope exit without an explicit commit)."""
 
     @parameter
@@ -59,7 +59,7 @@ def bench_transaction_rollback(mut b: Bencher, conn: Connection) raises:
 
 @parameter
 def bench_savepoint_nested(mut b: Bencher, conn: Connection) raises:
-    """A single savepoint nested inside a transaction, with both committed."""
+    """A single savepoint nested inside a transaction, with both committed; the write replaces a stable key."""
 
     @parameter
     def do() raises:
