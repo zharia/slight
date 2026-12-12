@@ -122,6 +122,15 @@ class ClassificationTests(unittest.TestCase):
         )
         self.assertEqual(status, "pass")
 
+    def test_large_percentage_spread_below_absolute_floor_is_not_inconclusive(self):
+        status, _, _, _ = classify_comparison(
+            [0.1, 35.0, 0.2],
+            [0.000001, 0.000002, 0.000001],
+            threshold_percent=10.0,
+            minimum_absolute_ms=0.0005,
+        )
+        self.assertEqual(status, "pass")
+
     def test_two_consistent_regression_pairs_are_sufficient(self):
         status, _, _, _ = classify_comparison(
             [12.0, 13.0, -2.0],
