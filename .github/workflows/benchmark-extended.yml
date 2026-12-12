@@ -39,10 +39,10 @@ jobs:
           pixi run benchmarks-extended | tee "benchmark-extended-${{ matrix.target }}.txt"
       - name: Collect benchmark metadata and structured samples
         run: |
-          python3 scripts/collect_benchmark_data.py \\
-            --report "benchmark-extended-${{ matrix.target }}.txt" \\
-            --regime extended \\
-            --metadata benchmark-environment.json \\
+          python3 scripts/collect_benchmark_data.py \
+            --report "benchmark-extended-${{ matrix.target }}.txt" \
+            --regime extended \
+            --metadata benchmark-environment.json \
             --results benchmark-results.json
       - name: Retain benchmark report
         uses: actions/upload-artifact@v6
