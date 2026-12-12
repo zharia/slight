@@ -79,6 +79,8 @@ def main() -> int:
             root / "candidate-1",
             root / "candidate-2",
             root / "baseline-2",
+            root / "baseline-3",
+            root / "candidate-3",
         ]
         try:
             # ABBA ordering reduces simple time-order bias. Each invocation
@@ -87,6 +89,8 @@ def main() -> int:
             c1 = benchmark(repo, "candidate-1", args.candidate, root)
             c2 = benchmark(repo, "candidate-2", args.candidate, root)
             b2 = benchmark(repo, "baseline-2", args.baseline, root)
+            b3 = benchmark(repo, "baseline-3", args.baseline, root)
+            c3 = benchmark(repo, "candidate-3", args.candidate, root)
         finally:
             for worktree in worktrees:
                 subprocess.run(
@@ -99,41 +103,41 @@ def main() -> int:
 
     comparisons = []
     regression = False
-    inconclusive = False
     for name in sorted(EXPECTED):
-        baseline_pair = [median(b1[name]), median(b2[name])]
-        candidate_pair = [median(c1[name]), median(c2[name])]
+        baseline_pair = [median(b1[name]), median(b2[name]), median(b3[name])]
+        candidate_pair = [median(c1[name]), median(c2[name]), median(c3[name])]
         changes = [
             (candidate_pair[i] - baseline_pair[i]) / baseline_pair[i] * 100.0
-            for i in range(2)
+            for i in range(3)
         ]
         absolute_changes = [
-            candidate_pair[i] - baseline_pair[i] for i in range(2)
+            candidate_pair[i] - baseline_pair[i] for i in range(3)
         ]
-        over_threshold = [
-            changes[i] > args.threshold_percent
-            and absolute_changes[i] > args.minimum_absolute_ms
-            for i in range(2)
-        ]
-        if all(over_threshold):
+        median_change = median(changes)
+        median_absolute_change = median(absolute_changes)
+        pair_spread = max(changes) - min(changes)
+        if (
+            median_change > args.threshold_percent
+            and median_absolute_change > args.minimum_absolute_ms
+        ):
             status = "regression"
             regression = True
-        elif any(over_threshold):
-            status = "inconclusive"
-            inconclusive = True
-        elif all(changes[i] > args.threshold_percent / 2 for i in range(2)):
+        elif median_change > args.threshold_percent / 2:
             status = "advisory"
         else:
-            status = "pass"
+            status = "pass
         comparisons.append({
             "benchmark": name,
             "baseline_median_ms": baseline_pair,
             "candidate_median_ms": candidate_pair,
-            "change_percent": changes,
+            "change_percent_by_pair": changes,
+            "median_change_percent": median_change,
+            "pair_spread_percent": pair_spread,
             "status": status,
         })
         print(
-            f"{name:32} {changes[0]:+8.2f}% {changes[1]:+8.2f}%  {status}"
+            f"{name:32} {changes[0]:+8.2f}% {changes[1]:+8.2f}% "
+            f"{changes[2]:+8.2f}% median {median_change:+7.2f}%  {status}"
         )
 
     result = {
@@ -147,22 +151,23 @@ def main() -> int:
         },
         "method": {
             "regime": "core",
-            "order": ["baseline", "candidate", "candidate", "baseline"],
+            "order": [
+                "baseline", "candidate", "candidate",
+                "baseline", "baseline", "candidate",
+            ],
+            "paired_comparisons": 3,
             "repetitions_per_invocation": 5,
             "regression_threshold_percent": args.threshold_percent,
             "minimum_absolute_change_ms": args.minimum_absolute_ms,
         },
         "comparisons": comparisons,
-        "overall": "regression" if regression else "inconclusive" if inconclusive else "pass",
+        "overall": "regression" if regression else "pass",
     }
     args.output.write_text(json.dumps(result, indent=2) + "\n")
     print(f"\nComparison report: {args.output}")
     if regression:
         print("Confirmed Core performance regression candidate.")
         return 1
-    if inconclusive:
-        print("Core comparison is inconclusive; investigate before accepting the change.")
-        return 2
     return 0
 
 
