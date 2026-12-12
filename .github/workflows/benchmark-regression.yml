@@ -62,6 +62,14 @@ jobs:
                 ;;
               slight/statement.mojo|slight/raw_statement.mojo|slight/bind.mojo|slight/bindings.mojo|slight/params.mojo)
                 affected_groups[statement]=1
+                affected_groups[query]=1
+                ;;
+              slight/connection.mojo|slight/inner_connection.mojo)
+                affected_groups[statement]=1
+                affected_groups[query]=1
+                affected_groups[transaction]=1
+                affected_groups[functions]=1
+                affected_groups[vtab]=1
                 ;;
               slight/row.mojo|slight/column.mojo|slight/types/*)
                 affected_groups[query]=1
