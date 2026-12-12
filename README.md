@@ -178,13 +178,14 @@ with the new revision on the same GitHub-hosted runner. The comparison uses an
 ABBA execution order (baseline, candidate, candidate, baseline), with five
 benchmark repetitions per invocation, to reduce simple time-order bias.
 
-Each Core workload is evaluated independently using the median of its five
-repetitions in each invocation. A workload is flagged as a regression only
-when both paired comparisons are more than 10% slower and exceed a small
-absolute timing floor. A one-sided or inconsistent result is marked
-inconclusive and fails the check for investigation; a consistent 5–10%
-slowdown is advisory. These are deliberately conservative initial thresholds,
-not a claim that cloud-runner noise has been fully characterised.
+Each Core workload is evaluated independently using the median of five
+repetitions in each invocation, then the median of the three paired percentage
+changes. A workload is flagged as a regression when that median change exceeds
+10% and the median absolute slowdown exceeds a small timing floor. A 5–10%
+median slowdown is advisory. Pair-to-pair spread is retained in the JSON report
+for diagnosing noisy measurements. These are deliberately conservative
+initial thresholds, not a claim that cloud-runner noise has been fully
+characterised.
 
 The check is intended as an early warning on direct pushes to `main`; it
 detects a regression after the push rather than preventing the commit. It
