@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Compare slight Core benchmark performance between two Git revisions on one runner."""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import statistics
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from collect_benchmark_data import parse_samples
+
+EXPECTED = {
+    "connect_overhead",
+    "execute_single_insert",
+    "execute_batch",
+    "statement_prepare",
+    "statement_bind_positional",
+    "query_raw_rows",
+    "transaction_commit",
+}
+
+
+def run(command: list[str], cwd: Path, timeout: int = 900) -> str:
+    result = subprocess.run(command, cwd=cwd, text=True, capture_output=True, timeout=timeout)
+    if result.returncode:
+        raise RuntimeError(
+            f"Command failed ({result.returncode}): {' '.join(command)}\n"
+            f"stdout:\n{result.stdout[-6000:]}\nstderr:\n{result.stderr[-6000:]}"
+        )
+    return result.stdout
+
+
+def checkout_revision(repo: Path, revision: str, destination: Path) -> None:
+    run(["git", "worktree", "add", "--detach", str(destination), revision], repo)
+
+
+def benchmark(repo: Path, label: str, revision: str, root: Path) -> dict[str, list[float]]:
+    worktree = root / label
+    checkout_revision(repo, revision, worktree)
+    output = run(["pixi", "run", "benchmarks-core"], worktree)
+    samples = parse_samples(output)
+    grouped: dict[str, list[float]] = {}
+    for sample in samples:
+        grouped.setdefault(sample["benchmark"], []).append(sample["mean_ms"])
+    if set(grouped) != EXPECTED:
+        raise RuntimeError(
+            f"{label} ({revision}) workload mismatch: "
+            f"missing={sorted(EXPECTED - set(grouped))}, "
+            f"unexpected={sorted(set(grouped) - EXPECTED)}"
+        )
+    bad_counts = {name: len(values) for name, values in grouped.items() if len(values) < 5}
+    if bad_counts:
+        raise RuntimeError(f"{label} did not produce five repetitions per workload: {bad_counts}")
+    return grouped
+
+
+def median(values: list[float]) -> float:
+    return statistics.median(values)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--baseline", required=True, help="Git revision to use as the baseline")
+    parser.add_argument("--candidate", required=True, help="Git revision to test")
+    parser.add_argument("--threshold-percent", type=float, default=10.0)
+    parser.add_argument("--minimum-absolute-ms", type=float, default=0.0005)
+    parser.add_argument("--output", type=Path, default=Path("benchmark-regression.json"))
+    args = parser.parse_args()
+
+    repo = Path.cwd().resolve()
+    with tempfile.TemporaryDirectory(prefix="slight-benchmark-") as temporary:
+        root = Path(temporary)
+        # ABBA ordering reduces simple time-order bias: baseline, candidate,
+        # candidate, baseline. Each invocation supplies five repetitions.
+        b1 = benchmark(repo, "baseline-1", args.baseline, root)
+        c1 = benchmark(repo, "candidate-1", args.candidate, root)
+        c2 = benchmark(repo, "candidate-2", args.candidate, root)
+        b2 = benchmark(repo, "baseline-2", args.baseline, root)
+
+    comparisons = []
+    regression = False
+    inconclusive = False
+    for name in sorted(EXPECTED):
+        baseline_pair = [median(b1[name]), median(b2[name])]
+        candidate_pair = [median(c1[name]), median(c2[name])]
+        changes = [
+            (candidate_pair[i] - baseline_pair[i]) / baseline_pair[i] * 100.0
+            for i in range(2)
+        ]
+        absolute_changes = [
+            candidate_pair[i] - baseline_pair[i] for i in range(2)
+        ]
+        over_threshold = [
+            changes[i] > args.threshold_percent
+            and absolute_changes[i] > args.minimum_absolute_ms
+            for i in range(2)
+        ]
+        if all(over_threshold):
+            status = "regression"
+            regression = True
+        elif any(over_threshold):
+            status = "inconclusive"
+            inconclusive = True
+        elif all(changes[i] > args.threshold_percent / 2 for i in range(2)):
+            status = "advisory"
+        else:
+            status = "pass"
+        comparisons.append({
+            "benchmark": name,
+            "baseline_median_ms": baseline_pair,
+            "candidate_median_ms": candidate_pair,
+            "change_percent": changes,
+            "status": status,
+        })
+        print(
+            f"{name:32} {changes[0]:+8.2f}% {changes[1]:+8.2f}%  {status}"
+        )
+
+    result = {
+        "schema_version": 1,
+        "baseline": args.baseline,
+        "candidate": args.candidate,
+        "runner": {
+            "os": os.environ.get("RUNNER_OS"),
+            "architecture": os.environ.get("RUNNER_ARCH"),
+            "name": os.environ.get("RUNNER_NAME"),
+        },
+        "method": {
+            "regime": "core",
+            "order": ["baseline", "candidate", "candidate", "baseline"],
+            "repetitions_per_invocation": 5,
+            "regression_threshold_percent": args.threshold_percent,
+            "minimum_absolute_change_ms": args.minimum_absolute_ms,
+        },
+        "comparisons": comparisons,
+        "overall": "regression" if regression else "inconclusive" if inconclusive else "pass",
+    }
+    args.output.write_text(json.dumps(result, indent=2) + "\n")
+    print(f"\nComparison report: {args.output}")
+    if regression:
+        print("Confirmed Core performance regression candidate.")
+        return 1
+    if inconclusive:
+        print("Core comparison is inconclusive; investigate before accepting the change.")
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except (RuntimeError, subprocess.SubprocessError, OSError) as error:
+        print(f"Benchmark comparison failed: {error}", file=sys.stderr)
+        raise SystemExit(2)
