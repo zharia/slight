@@ -4,8 +4,8 @@ Measures the cost of:
 - Prepare           — connect + create table + compiling a SQL statement, no execution.
 - Positional bind    — connect + create table + prepare + binding a `Tuple` (?1, ?2, ?3) + step.
 - Named bind         — connect + create table + prepare + binding a `Dict` (:name) + step.
-- Reset + rebind     — prepare once, then reset+rebind+step 20 times in a row, to
-  show the amortized per-call cost once the one-time prepare cost is spread out.
+- Reset + rebind     — prepare once, then reset+rebind+step 20 times in a row,
+  using stable-key replacement writes to keep the table bounded.
 
 The harness supplies a connection created outside the timed closure. Each
 iteration prepares its own statement; write cases use a stable primary key
