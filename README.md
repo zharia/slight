@@ -134,10 +134,33 @@ GitHub Actions exposes these as independent workflows:
 - **Performance - Extended** runs weekly across Linux x86-64, Linux ARM64, and
   macOS ARM64, and can be dispatched manually.
 
-Each workflow retains its textual benchmark report as an artifact. These
-workflows are intentionally not triggered by ordinary pushes or pull requests.
-The existing `pixi run benchmarks` command remains available for the complete
-suite with its historical relative-report behaviour.
+Each workflow retains three complementary artifacts:
+
+- The textual benchmark report for human inspection.
+- `benchmark-environment.json`, containing the commit and Actions run identity,
+  runner image, operating system, kernel, CPU details, Mojo/Pixi versions, and
+  the SQLite package version installed in the Pixi environment.
+- `benchmark-results.json`, containing one structured record for every
+  individual repetition, including the benchmark name, repetition number,
+  iteration count, and timing measurements.
+
+The structured records preserve the individual samples; they do not collapse
+five repetitions into one mean. This is the input for subsequent historical
+analysis and platform-specific baseline convergence. The environment file is
+a fingerprint of the information exposed by the runner, not a guarantee of
+dedicated CPU time or isolation from cloud-host contention.
+
+The three performance workflows share a concurrency group so benchmark
+workflows do not intentionally overlap. GitHub Actions retains at most one
+pending run per concurrency group; dispatch benchmark workflows sequentially
+when collecting a complete set so a newer pending run does not replace an
+earlier one.
+
+These workflows are intentionally not triggered by ordinary pushes or pull
+requests. The separate benchmark-harness check validates the collector and
+CLI without executing performance benchmarks. The existing
+`pixi run benchmarks` command remains available for the complete suite with
+its historical relative-report behaviour.
 
 ### Interpreting the current results
 
