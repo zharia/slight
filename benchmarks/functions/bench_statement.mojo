@@ -26,7 +26,6 @@ from slight.flags import PrepFlag
 # ===----------------------------------------------------------------------=== #
 
 
-@parameter
 def bench_prepare(mut b: Bencher, conn: Connection) raises:
     """Cost of `Connection.prepare`, with no binding or stepping."""
 
@@ -38,7 +37,6 @@ def bench_prepare(mut b: Bencher, conn: Connection) raises:
     b.iter[do]()
 
 
-@parameter
 def bench_bind_positional(mut b: Bencher, conn: Connection) raises:
     """Bind a heterogeneous `Tuple` to `?1`/`?2`/`?3` and step once."""
 
@@ -53,7 +51,6 @@ def bench_bind_positional(mut b: Bencher, conn: Connection) raises:
     b.iter[do]()
 
 
-@parameter
 def bench_bind_named(mut b: Bencher, conn: Connection) raises:
     """Bind a `Dict` of `:name` parameters and step once."""
 
@@ -68,7 +65,6 @@ def bench_bind_named(mut b: Bencher, conn: Connection) raises:
     b.iter[do]()
 
 
-@parameter
 def bench_reset_and_rebind(mut b: Bencher, conn: Connection) raises:
     """Prepare once, then reset+rebind+step 20 times -- the amortized
     re-execution cost, separate from the one-time prepare cost measured by
