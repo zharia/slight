@@ -169,15 +169,18 @@ different: it transfers no opportunity to retry, so its failure path must
 preserve any native state SQLite may still reference. The tests retain the raw
 native handle solely to clean up after verifying that behaviour.
 
-The virtual-table tests also register a module, force a retryable
+The virtual-table test registers a module, forces a retryable
 `SQLITE_BUSY` close with an independently owned native statement, and then
-query the virtual table successfully before retrying shutdown. This verifies
+queries the virtual table successfully before retrying shutdown. This verifies
 that the module allocation remains alive while SQLite still owns a live
 connection and may invoke its callbacks.
 
-BLOB and backup lifecycle tests remain useful extensions. They should be added
-with deterministic resource fixtures so each test proves the relevant SQLite
-lifetime contract rather than depending on undefined ownership behaviour.
+The BLOB lifecycle test opens an incremental BLOB, verifies that its live
+handle prevents connection closure, closes the BLOB, and retries successfully.
+The backup lifecycle test similarly verifies that an active incremental backup
+keeps both source and destination connections open until the backup is
+finished. These tests make the resource-lifetime contract explicit at each
+public handle boundary.
 
 ## Quick Start
 
