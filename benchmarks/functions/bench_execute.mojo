@@ -29,7 +29,7 @@ def bench_connect_overhead(mut b: Bencher) raises:
     """Bare connection open, used as a baseline to subtract from the other
     benchmarks in this module."""
 
-    @parameter
+    @always_inline
     def do() raises:
         var conn = Connection.open_in_memory()
         conn^.close()
@@ -37,11 +37,11 @@ def bench_connect_overhead(mut b: Bencher) raises:
     b.iter[do]()
 
 
-def bench_execute_single_insert(mut b: Bencher, conn: Connection) raises:
+def bench_execute_single_insert(mut b: Bencher, mut conn: Connection) raises:
     """One stable-key `INSERT OR REPLACE`."""
 
-    @parameter
-    def do() raises:
+    @always_inline
+    def do() raises {mut conn}:
         _ = conn.execute(
             "INSERT OR REPLACE INTO t (id, name, value) VALUES (?1, ?2, ?3)",
             (1, "row", 1.5),
@@ -55,12 +55,12 @@ def _build_insert_sql[count: Int]() -> String:
         sql.write(t"INSERT OR REPLACE INTO t (id, name, value) VALUES ({i}, 'row', {i});")
     return sql^
 
-def bench_execute_batch(mut b: Bencher, conn: Connection) raises:
+def bench_execute_batch(mut b: Bencher, mut conn: Connection) raises:
     """`execute_batch` with 100 stable-key `INSERT OR REPLACE` statements."""
     comptime sql = _build_insert_sql[100]()
 
-    @parameter
-    def do() raises:
+    @always_inline
+    def do() raises {mut conn}:
         conn.execute_batch(sql)
 
     b.iter[do]()
