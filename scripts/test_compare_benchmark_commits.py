@@ -1,7 +1,58 @@
 """Tests for robust benchmark regression classification."""
 import unittest
 
-from scripts.compare_benchmark_commits import classify_comparison
+from scripts.compare_benchmark_commits import classify_comparison, validate_samples
+
+
+class SampleValidationTests(unittest.TestCase):
+    def setUp(self):
+        self.expected = {"connect_overhead"}
+        self.samples = [
+            {"benchmark": "connect_overhead", "mean_ms": 0.01, "iterations": 100}
+            for _ in range(5)
+        ]
+
+    def test_accepts_exact_complete_sample_set(self):
+        grouped = validate_samples(self.samples, self.expected, "candidate")
+        self.assertEqual(len(grouped["connect_overhead"]), 5)
+
+    def test_missing_workload_is_inconclusive(self):
+        with self.assertRaisesRegex(RuntimeError, "workload mismatch"):
+            validate_samples([], self.expected, "candidate")
+
+    def test_missing_repetition_is_inconclusive(self):
+        with self.assertRaisesRegex(RuntimeError, "exactly 5 repetitions"):
+            validate_samples(self.samples[:-1], self.expected, "candidate")
+
+    def test_duplicate_repetition_is_not_silently_accepted(self):
+        with self.assertRaisesRegex(RuntimeError, "exactly 5 repetitions"):
+            validate_samples(self.samples + [self.samples[0]], self.expected, "candidate")
+
+    def test_unexpected_workload_is_inconclusive(self):
+        unexpected = self.samples + [
+            {"benchmark": "untracked", "mean_ms": 0.01, "iterations": 100}
+        ]
+        with self.assertRaisesRegex(RuntimeError, "workload mismatch"):
+            validate_samples(unexpected, self.expected, "candidate")
+
+    def test_non_finite_timing_is_inconclusive(self):
+        malformed = list(self.samples)
+        malformed[0] = {**malformed[0], "mean_ms": float("nan")}
+        with self.assertRaisesRegex(RuntimeError, "invalid timing"):
+            validate_samples(malformed, self.expected, "candidate")
+
+    def test_zero_or_negative_timing_is_inconclusive(self):
+        for timing in (0.0, -0.01):
+            malformed = list(self.samples)
+            malformed[0] = {**malformed[0], "mean_ms": timing}
+            with self.subTest(timing=timing), self.assertRaisesRegex(RuntimeError, "invalid timing"):
+                validate_samples(malformed, self.expected, "candidate")
+
+    def test_non_positive_iteration_count_is_inconclusive(self):
+        malformed = list(self.samples)
+        malformed[0] = {**malformed[0], "iterations": 0}
+        with self.assertRaisesRegex(RuntimeError, "invalid timing"):
+            validate_samples(malformed, self.expected, "candidate")
 
 
 class ClassificationTests(unittest.TestCase):
@@ -34,6 +85,12 @@ class ClassificationTests(unittest.TestCase):
             minimum_absolute_ms=0.0005,
         )
         self.assertEqual(status, "advisory")
+
+    def test_classifier_rejects_empty_or_malformed_pairs(self):
+        with self.assertRaises(ValueError):
+            classify_comparison([], [], 10.0, 0.0005)
+        with self.assertRaises(ValueError):
+            classify_comparison([float("nan")], [0.01], 10.0, 0.0005)
 
     def test_absolute_floor_suppresses_tiny_timing_change(self):
         status, _, median_absolute_change, _ = classify_comparison(
