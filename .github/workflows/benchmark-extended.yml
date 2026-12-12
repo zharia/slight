@@ -33,7 +33,10 @@ jobs:
           pixi-version: v0.77.1
           cache: true
       - name: Run extended benchmarks
-        run: pixi run benchmarks-extended | tee "benchmark-extended-${{ matrix.target }}.txt"
+        shell: bash
+        run: |
+          set -o pipefail
+          pixi run benchmarks-extended | tee "benchmark-extended-${{ matrix.target }}.txt"
       - name: Retain benchmark report
         uses: actions/upload-artifact@v6
         with:
