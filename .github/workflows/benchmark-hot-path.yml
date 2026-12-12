@@ -37,7 +37,10 @@ jobs:
           pixi-version: v0.77.1
           cache: true
       - name: Run selected benchmark group
-        run: pixi run benchmarks-hot-path --group "${{ inputs.group }}" | tee "benchmark-hot-path-${{ inputs.group }}.txt"
+        shell: bash
+        run: |
+          set -o pipefail
+          pixi run benchmarks-hot-path --group "${{ inputs.group }}" | tee "benchmark-hot-path-${{ inputs.group }}.txt"
       - name: Retain benchmark report
         uses: actions/upload-artifact@v6
         with:
