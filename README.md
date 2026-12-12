@@ -167,16 +167,17 @@ its historical relative-report behaviour.
 ### Interpreting the current results
 
 Each benchmark invocation performs five independent repetitions. The Core
-regression workflow runs two baseline and two candidate invocations on the same
-runner, yielding ten individual samples per revision and workload. This is a
+regression workflow runs three baseline and three candidate invocations on
+the same runner, yielding fifteen individual samples per revision and workload. This is a
 practical cloud-runner guard, not a claim that five repetitions alone establish
 statistical certainty.
 
 The **Performance Regression - Core** workflow runs when benchmark-relevant
 source or dependency files change on `main`. It compares the previous revision
-with the new revision on the same GitHub-hosted runner. The comparison uses an
-ABBA execution order (baseline, candidate, candidate, baseline), with five
-benchmark repetitions per invocation, to reduce simple time-order bias.
+with the new revision on the same GitHub-hosted runner. The comparison uses three paired runs with alternating revision order
+(baseline/candidate, candidate/baseline, baseline/candidate), with five
+benchmark repetitions per invocation. The median of the three paired changes
+limits the influence of one unusually noisy cloud-runner observation.
 
 Each Core workload is evaluated independently using the median of five
 repetitions in each invocation, then the median of the three paired percentage
