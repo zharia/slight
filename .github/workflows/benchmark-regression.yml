@@ -54,55 +54,22 @@ jobs:
             fi
           fi
 
-          declare -A affected_groups=()
-          while IFS= read -r changed_path; do
-            case "$changed_path" in
-              slight/functions.mojo)
-                affected_groups[functions]=1
-                ;;
-              slight/vtab/*)
-                affected_groups[vtab]=1
-                ;;
-              slight/statement.mojo|slight/raw_statement.mojo|slight/bind.mojo|slight/bindings.mojo|slight/params.mojo)
-                affected_groups[statement]=1
-                affected_groups[query]=1
-                ;;
-              slight/connection.mojo|slight/inner_connection.mojo)
-                affected_groups[statement]=1
-                affected_groups[query]=1
-                affected_groups[transaction]=1
-                affected_groups[functions]=1
-                affected_groups[vtab]=1
-                ;;
-              slight/row.mojo|slight/column.mojo|slight/types/*)
-                affected_groups[query]=1
-                ;;
-              slight/transaction.mojo)
-                affected_groups[transaction]=1
-                ;;
-              slight/c/*)
-                affected_groups[statement]=1
-                affected_groups[query]=1
-                affected_groups[transaction]=1
-                affected_groups[functions]=1
-                affected_groups[vtab]=1
-                ;;
-            esac
-          done < <(git diff --name-only "$BASELINE_SHA" "$CANDIDATE_SHA")
+          mapfile -t changed_paths < <(git diff --name-only "$BASELINE_SHA" "$CANDIDATE_SHA")
+          mapfile -t affected_groups < <(
+            python3 scripts/benchmark_affected_groups.py --paths "${changed_paths[@]}"
+          )
 
-          for group in statement query transaction functions vtab; do
-            if [[ -n "${affected_groups[$group]:-}" ]]; then
-              if python3 scripts/compare_benchmark_commits.py \
-                --baseline "$BASELINE_SHA" \
-                --candidate "$CANDIDATE_SHA" \
-                --group "$group" \
-                --output "benchmark-regression-$group.json"; then
-                :
-              else
-                status=$?
-                if (( status > overall_status )); then
-                  overall_status=$status
-                fi
+          for group in "${affected_groups[@]}"; do
+            if python3 scripts/compare_benchmark_commits.py \
+              --baseline "$BASELINE_SHA" \
+              --candidate "$CANDIDATE_SHA" \
+              --group "$group" \
+              --output "benchmark-regression-$group.json"; then
+              :
+            else
+              status=$?
+              if (( status > overall_status )); then
+                overall_status=$status
               fi
             fi
           done
