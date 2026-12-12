@@ -86,14 +86,23 @@ def validate_samples(
         if not isinstance(name, str) or not name:
             raise RuntimeError(f"{label} contains a sample without a benchmark name")
         try:
-            mean_ms = float(sample["mean_ms"])
+            numeric = {
+                key: float(sample[key])
+                for key in ("metric_ms", "min_ms", "mean_ms", "max_ms", "duration_ms")
+            }
             iterations = int(sample["iterations"])
         except (KeyError, TypeError, ValueError, OverflowError) as error:
             raise RuntimeError(f"{label} contains malformed sample for {name!r}") from error
-        if not math.isfinite(mean_ms) or mean_ms <= 0 or iterations <= 0:
+        mean_ms = numeric["mean_ms"]
+        if (
+            any(not math.isfinite(value) or value <= 0 for value in numeric.values())
+            or numeric["min_ms"] > mean_ms
+            or mean_ms > numeric["max_ms"]
+            or iterations <= 0
+        ):
             raise RuntimeError(
                 f"{label} contains invalid timing/iteration values for {name!r}: "
-                f"mean_ms={mean_ms!r}, iterations={iterations!r}"
+                f"timings={numeric!r}, iterations={iterations!r}"
             )
         grouped.setdefault(name, []).append(mean_ms)
 
@@ -111,6 +120,21 @@ def validate_samples(
     return grouped
 
 
+def count_report_rows(report: str) -> int:
+    """Count benchmark-shaped table rows, including malformed rows the parser skips."""
+    count = 0
+    for line in report.splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) != 7 or cells[0] == "name":
+            continue
+        if cells[0] and set(cells[0]) == {"-"}:
+            continue
+        count += 1
+    return count
+
+
 def benchmark(
     worktree: Path, label: str, revision: str, group: str | None, expected: set[str]
 ) -> dict[str, list[float]]:
@@ -119,6 +143,12 @@ def benchmark(
     ]
     output = run(command, worktree)
     samples = parse_samples(output)
+    row_count = count_report_rows(output)
+    if row_count != len(samples):
+        raise RuntimeError(
+            f"{label} ({revision}) contains malformed benchmark rows: "
+            f"table_rows={row_count}, parsed_samples={len(samples)}"
+        )
     return validate_samples(samples, expected, f"{label} ({revision})")
 
 
