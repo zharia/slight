@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: performance-core
+  group: performance-benchmarks
   cancel-in-progress: false
 
 jobs:
@@ -30,10 +30,20 @@ jobs:
         run: |
           set -o pipefail
           pixi run benchmarks-core | tee benchmark-core.txt
+      - name: Collect benchmark metadata and structured samples
+        run: |
+          python3 scripts/collect_benchmark_data.py \\
+            --report benchmark-core.txt \\
+            --regime core \\
+            --metadata benchmark-environment.json \\
+            --results benchmark-results.json
       - name: Retain benchmark report
         uses: actions/upload-artifact@v6
         with:
           name: benchmark-core-linux-x86-64
-          path: benchmark-core.txt
+          path: |
+            benchmark-core.txt
+            benchmark-environment.json
+            benchmark-results.json
           if-no-files-found: error
           retention-days: 30
