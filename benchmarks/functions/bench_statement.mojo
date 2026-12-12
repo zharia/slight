@@ -77,7 +77,7 @@ def bench_reset_and_rebind(mut b: Bencher, conn: Connection) raises:
     @parameter
     def do() raises:
         var stmt = conn.prepare(
-            "INSERT INTO t (id, name, value) VALUES (?1, ?2, ?3)", PrepFlag.NONE
+            "INSERT OR REPLACE INTO t (id, name, value) VALUES (?1, ?2, ?3)", PrepFlag.NONE
         )
         for i in range(20):
             stmt.reset()
