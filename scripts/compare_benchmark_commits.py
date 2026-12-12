@@ -164,20 +164,28 @@ def classify_comparison(
 ) -> tuple[str, float, float, float]:
     if not changes or len(changes) != len(absolute_changes):
         raise ValueError("comparison requires equally sized, non-empty paired samples")
+    if len(changes) != 3:
+        raise ValueError("comparison requires exactly three paired samples")
     if any(not math.isfinite(value) for value in changes + absolute_changes):
         raise ValueError("comparison samples must all be finite")
     median_change = median(changes)
     median_absolute_change = median(absolute_changes)
     pair_spread = max(changes) - min(changes)
-    if (
-        median_change > threshold_percent
-        and median_absolute_change > minimum_absolute_ms
-    ):
+
+    # Require a majority of independent paired comparisons to clear both
+    # thresholds. A single cloud-runner excursion must not create a regression
+    # merely because the median absolute delta happens to be large.
+    regression_pairs = sum(
+        change > threshold_percent and absolute > minimum_absolute_ms
+        for change, absolute in zip(changes, absolute_changes)
+    )
+    advisory_pairs = sum(
+        change > threshold_percent / 2 and absolute > minimum_absolute_ms
+        for change, absolute in zip(changes, absolute_changes)
+    )
+    if regression_pairs >= 2:
         status = "regression"
-    elif (
-        median_change > threshold_percent / 2
-        and median_absolute_change > minimum_absolute_ms
-    ):
+    elif advisory_pairs >= 2:
         status = "advisory"
     else:
         status = "pass"
