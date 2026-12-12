@@ -410,12 +410,12 @@ def _build_insert_iteration_bench_data_sql[count: Int]() -> String:
     return sql^
 
 
-def run[func: def (mut Bencher, String) raises capturing thin, name: String](mut m: Bench, data: String) raises:
+def run[func: def (mut Bencher, String) raises, name: String](mut m: Bench, data: String) raises:
     if _benchmark_selected(name):
         m.bench_with_input[T=String](func, BenchId(name), data, [get_gbs_measure(data)])
 
 
-def run[func: def (mut Bencher) raises capturing thin, name: String](mut m: Bench) raises:
+def run[func: def (mut Bencher) raises, name: String](mut m: Bench) raises:
     if _benchmark_selected(name):
         m.bench_function(func, BenchId(name))
 
@@ -425,14 +425,14 @@ def _bytes_measure(n_bytes: Int) raises -> ThroughputMeasure:
 
 
 def run[
-    func: def (mut Bencher, String) raises capturing,
+    func: def (mut Bencher, String) raises,
     name: String,
 ](mut m: Bench, csv_path: String, file_bytes: Int) raises:
     if _benchmark_selected(name):
         m.bench_with_input[T=String](func, BenchId(name), csv_path, [_bytes_measure(file_bytes)])
 
 
-comptime CSVTabBenchFn[origin: ImmOrigin] = def (mut Bencher, CSVTabBenchContext[origin]) raises capturing thin
+comptime CSVTabBenchFn[origin: ImmOrigin] = def (mut Bencher, CSVTabBenchContext[origin]) raises
 
 def run_with_context[
     origin: ImmOrigin, //,
@@ -443,10 +443,10 @@ def run_with_context[
         m.bench_with_input[T=CSVTabBenchContext[origin]](func, BenchId(name), ctx, [_bytes_measure(ctx.file_bytes)])
 
 
-comptime ExecuteBenchFn = def (mut Bencher, Connection) raises capturing
+comptime ExecuteBenchFn = def (mut Bencher, Connection) raises
 
 def run[
-    func: def (mut Bencher, Connection) raises capturing,
+    func: def (mut Bencher, Connection) raises,
     name: String,
 ](mut m: Bench, conn: Connection) raises:
     if _benchmark_selected(name):
