@@ -104,7 +104,7 @@ def _validate_cli_args() raises:
                 raise Error("--group requires a value")
             group = String(args[i + 1])
             i += 1
-        elif args[i] == "--print-relative" or args[i] == "--overwrite":
+        elif args[i] == "--print-relative" or args[i] == "--overwrite" or args[i] == "--validate-only":
             pass
         else:
             raise Error(t"Unknown benchmark argument: {args[i]}")
@@ -416,6 +416,12 @@ def _bytes_measure(n_bytes: Int) raises -> ThroughputMeasure:
 
 def main() raises:
     _validate_cli_args()
+    var args = argv()
+    for i in range(len(args)):
+        if args[i] == "--validate-only":
+            print("Benchmark CLI arguments are valid.")
+            return
+
     var config = BenchConfig()
     config.verbose_timing = True
     config.flush_denormals = True
