@@ -62,7 +62,6 @@ def _to_query_row(row: Row) raises -> QueryRow:
 # ===----------------------------------------------------------------------=== #
 
 
-@parameter
 def bench_query_raw_rows(mut b: Bencher, conn: Connection) raises:
     """Iterate the harness's pre-populated 200-row table via `stmt.query()`,
     reading columns by index. Statement preparation and row traversal are timed;
@@ -79,7 +78,6 @@ def bench_query_raw_rows(mut b: Bencher, conn: Connection) raises:
     b.iter[do]()
 
 
-@parameter
 def bench_query_mapped(mut b: Bencher, conn: Connection) raises:
     """Map the harness's pre-populated 200-row table into `QueryRow` via an
     explicit closure. Statement preparation and mapping are timed; connection,
@@ -94,7 +92,6 @@ def bench_query_mapped(mut b: Bencher, conn: Connection) raises:
     b.iter[do]()
 
 
-@parameter
 def bench_query_typed_reflection(mut b: Bencher, conn: Connection) raises:
     """Map the harness's pre-populated 200-row table into `QueryRow` via struct
     reflection (`query[T]`). Statement preparation and mapping are timed;
@@ -109,7 +106,6 @@ def bench_query_typed_reflection(mut b: Bencher, conn: Connection) raises:
     b.iter[do]()
 
 
-@parameter
 def bench_one_row(mut b: Bencher, conn: Connection) raises:
     """Fetch one row from the harness's pre-populated 200-row table via
     `Connection.one_row`. Query preparation and retrieval are timed; connection,
