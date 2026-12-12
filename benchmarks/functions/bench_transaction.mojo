@@ -44,8 +44,8 @@ def bench_transaction_commit(mut b: Bencher, conn: Connection) raises:
 
 @parameter
 def bench_transaction_rollback(mut b: Bencher, conn: Connection) raises:
-    """50 stable-key replacement writes wrapped in a transaction, rolled back at the
-    default behavior on scope exit without an explicit commit)."""
+    """50 stable-key replacement writes wrapped in a transaction, then implicitly
+    rolled back on scope exit without an explicit commit."""
 
     @parameter
     def do() raises:
