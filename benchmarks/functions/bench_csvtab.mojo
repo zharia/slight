@@ -33,10 +33,9 @@ struct CSVTabBenchContext[origin: ImmOrigin]:
 def bench_csvtab_full_scan[origin: ImmOrigin](mut b: Bencher, context: CSVTabBenchContext[origin]) raises:
     """Full table scan: iterate every row from the CSV virtual table.
 
-    Each iteration opens a fresh in-memory connection, loads the csvtab module,
-    creates the virtual table, prepares the query, and scans all rows.
-    The measured time therefore includes connection + vtab + scan overhead.
-    Subtract bench_csvtab_connect to isolate the scan cost.
+    The harness creates one in-memory connection and CSV virtual table before
+timing. Each iteration prepares the query and scans the same external CSV
+file; connection and virtual-table creation are excluded.
     """
     @parameter
     def do() raises:
@@ -51,8 +50,8 @@ def bench_csvtab_full_scan[origin: ImmOrigin](mut b: Bencher, context: CSVTabBen
 def bench_csvtab_count[origin: ImmOrigin](mut b: Bencher, context: CSVTabBenchContext[origin]) raises:
     """COUNT(*) query: full scan aggregated through SQLite.
 
-    Each iteration opens a fresh connection and measures connect + vtab +
-    COUNT(*) scan.  Subtract bench_csvtab_connect to isolate the query cost.
+    The harness reuses the pre-created connection and virtual table. Each
+    iteration prepares and executes COUNT(*) against the same CSV file.
     """
 
     @parameter
@@ -68,8 +67,8 @@ def bench_csvtab_count[origin: ImmOrigin](mut b: Bencher, context: CSVTabBenchCo
 def bench_csvtab_filter[origin: ImmOrigin](mut b: Bencher, context: CSVTabBenchContext[origin]) raises:
     """Filtered scan: WHERE clause that passes roughly half the rows.
 
-    Each iteration opens a fresh connection and measures connect + vtab +
-    filtered scan.  Subtract bench_csvtab_connect to isolate the filter cost.
+    The harness reuses the pre-created connection and virtual table. Each
+    iteration prepares and executes the filtered scan against the same CSV.
     """
 
     @parameter
