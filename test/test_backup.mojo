@@ -3,6 +3,7 @@
 from std.testing import assert_equal, assert_true, TestSuite
 
 from slight import Connection, Row
+from slight.c.types import SQLITE_BUSY, SQLITE_OK
 
 
 def test_backup_to_copies_table_contents() raises:
