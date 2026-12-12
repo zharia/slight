@@ -11,7 +11,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-from collect_benchmark_data import parse_samples
+try:
+    from .collect_benchmark_data import parse_samples
+except ImportError:
+    from collect_benchmark_data import parse_samples
 
 CORE_EXPECTED = {
     "connect_overhead",
