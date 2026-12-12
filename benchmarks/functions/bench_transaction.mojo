@@ -38,7 +38,7 @@ def bench_transaction_commit(mut b: Bencher, mut conn: Connection) raises:
                 _ = tx.execute("INSERT OR REPLACE INTO t (id) VALUES (?1)", (i,))
             tx.commit()
 
-    b.iter[do]()
+    b.iter(do)
 
 
 def bench_transaction_rollback(mut b: Bencher, mut conn: Connection) raises:
@@ -52,7 +52,7 @@ def bench_transaction_rollback(mut b: Bencher, mut conn: Connection) raises:
                 _ = tx.execute("INSERT OR REPLACE INTO t (id) VALUES (?1)", (i,))
             # No commit -- implicit rollback on scope exit.
 
-    b.iter[do]()
+    b.iter(do)
 
 
 def bench_savepoint_nested(mut b: Bencher, mut conn: Connection) raises:
@@ -66,4 +66,4 @@ def bench_savepoint_nested(mut b: Bencher, mut conn: Connection) raises:
                 sp.commit()
             tx.commit()
 
-    b.iter[do]()
+    b.iter(do)
