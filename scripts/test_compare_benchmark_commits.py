@@ -30,7 +30,7 @@ class SampleValidationTests(unittest.TestCase):
 
     def test_unexpected_workload_is_inconclusive(self):
         unexpected = self.samples + [
-            {"benchmark": "untracked", "mean_ms": 0.01, "iterations": 100}
+            {"benchmark": "untracked", "metric_ms": 0.01, "iterations": 100, "min_ms": 0.009, "mean_ms": 0.01, "max_ms": 0.011, "duration_ms": 1.0}
         ]
         with self.assertRaisesRegex(RuntimeError, "workload mismatch"):
             validate_samples(unexpected, self.expected, "candidate")
