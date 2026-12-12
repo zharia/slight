@@ -42,6 +42,13 @@ jobs:
             exit 2
           fi
           overall_status=0
+          record_status() {
+            local status="$1"
+            # Regression (1) takes precedence over inconclusive (2).
+            if (( status == 1 || (status == 2 && overall_status == 0) )); then
+              overall_status=$status
+            fi
+          }
           if python3 scripts/compare_benchmark_commits.py \
             --baseline "$BASELINE_SHA" \
             --candidate "$CANDIDATE_SHA" \
@@ -49,9 +56,7 @@ jobs:
             :
           else
             status=$?
-            if (( status > overall_status )); then
-              overall_status=$status
-            fi
+            record_status "$status"
           fi
 
           mapfile -t changed_paths < <(git diff --name-only "$BASELINE_SHA" "$CANDIDATE_SHA")
@@ -68,9 +73,7 @@ jobs:
               :
             else
               status=$?
-              if (( status > overall_status )); then
-                overall_status=$status
-              fi
+              record_status "$status"
             fi
           done
           exit "$overall_status"
