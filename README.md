@@ -141,13 +141,19 @@ suite with its historical relative-report behaviour.
 
 ### Interpreting the current results
 
+The harness performs five independent repetitions per benchmark. The reported
+minimum, mean, and maximum therefore describe repeated samples rather than a
+single timing value. This is an initial sampling configuration, not proof that
+five repetitions are sufficient for every workload: platform-specific
+baselines and repeated-run noise analysis are still required before setting
+statistically defensible regression thresholds.
+
 The regimes currently partition execution and retain reports; they do not yet
 constitute an automated performance regression gate. The existing
 `bench_result.txt` is a single-machine historical report and must not be used
-as a cross-platform baseline. Platform-specific baselines, repeated-sample
-noise analysis, and statistically defensible regression thresholds are
-required before CI can fail a change for performance regression. Until then,
-benchmark reports are evidence for review, not pass/fail performance claims.
+as a cross-platform baseline. Until platform-specific baselines and noise
+characteristics are established, benchmark reports are evidence for review,
+not pass/fail performance claims.
 
 ## Connection Shutdown
 
