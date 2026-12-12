@@ -13,6 +13,9 @@ preview = ["pixi-build"]
 [tasks]
 tests = "sh -c 'find test -name \"test_*.mojo\" -exec mojo -D ASSERT=all -I . {} \\;'"
 benchmarks = "mojo -D ASSERT=all -I . benchmarks/run.mojo --print-relative"
+benchmarks-core = "mojo -D ASSERT=all -I . benchmarks/run.mojo --regime core"
+benchmarks-hot-path = "mojo -D ASSERT=all -I . benchmarks/run.mojo --regime hot-path"
+benchmarks-extended = "mojo -D ASSERT=all -I . benchmarks/run.mojo --regime extended"
 examples = "sh -c 'find examples -name \"*.mojo\" -exec mojo -D ASSERT=all -I . {} \\;'"
 test_readme_examples = "python3 utils/test_readme_examples.py"
 
