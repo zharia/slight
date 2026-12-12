@@ -83,8 +83,9 @@ def main() -> int:
             root / "candidate-3",
         ]
         try:
-            # ABBA ordering reduces simple time-order bias. Each invocation
-            # supplies five repetitions.
+            # Three paired comparisons alternate the revision order. Each
+            # invocation supplies five repetitions; the median pair change
+            # tolerates one noisy cloud-runner observation.
             b1 = benchmark(repo, "baseline-1", args.baseline, root)
             c1 = benchmark(repo, "candidate-1", args.candidate, root)
             c2 = benchmark(repo, "candidate-2", args.candidate, root)
@@ -125,7 +126,7 @@ def main() -> int:
         elif median_change > args.threshold_percent / 2:
             status = "advisory"
         else:
-            status = "pass
+            status = "pass"
         comparisons.append({
             "benchmark": name,
             "baseline_median_ms": baseline_pair,
