@@ -101,6 +101,47 @@ The library is resolved in this order:
 2. **Environment variable** (`SQLITE_LIB_PATH`) — checked if no compilation argument was provided
 3. **Default path** (`.pixi/envs/default/lib/libsqlite3.dylib` or `.so`) — used as a fallback
 
+## Performance benchmarking
+
+Performance benchmarks are deliberately separate from the build and standard
+correctness-test workflows. A normal build or test run never invokes a
+performance regime.
+
+Three regimes are available:
+
+| Regime | Command | Execution policy |
+| --- | --- | --- |
+| Core | `pixi run benchmarks-core` | Small representative set; scheduled daily or manually dispatched |
+| Hot-path | `pixi run benchmarks-hot-path --group statement` | One selected benchmark family; manually dispatched |
+| Extended | `pixi run benchmarks-extended` | Complete benchmark suite; scheduled weekly or manually dispatched |
+
+Hot-path groups are `connection`, `execute`, `statement`, `query`,
+`transaction`, `functions`, and `vtab`. The core regime currently covers
+connection creation, single and batch execution, statement preparation,
+positional binding, raw row iteration, and transaction commit.
+
+GitHub Actions exposes these as independent workflows:
+
+- **Performance - Core** runs daily on Linux x86-64 and can be dispatched manually.
+- **Performance - Hot Path** is manually dispatched with one selected group.
+- **Performance - Extended** runs weekly across Linux x86-64, Linux ARM64, and
+  macOS ARM64, and can be dispatched manually.
+
+Each workflow retains its textual benchmark report as an artifact. These
+workflows are intentionally not triggered by ordinary pushes or pull requests.
+The existing `pixi run benchmarks` command remains available for the complete
+suite with its historical relative-report behaviour.
+
+### Interpreting the current results
+
+The regimes currently partition execution and retain reports; they do not yet
+constitute an automated performance regression gate. The existing
+`bench_result.txt` is a single-machine historical report and must not be used
+as a cross-platform baseline. Platform-specific baselines, repeated-sample
+noise analysis, and statistically defensible regression thresholds are
+required before CI can fail a change for performance regression. Until then,
+benchmark reports are evidence for review, not pass/fail performance claims.
+
 ## Connection Shutdown
 
 SQLite connection shutdown has two distinct APIs:
