@@ -5,9 +5,9 @@ from std.sys import argv
 from std.pathlib import Path
 
 from slight import Connection
+from slight.flags import PrepFlag
 from slight.vtab.csvtab import load_module
 
-from functions.bench_csvtab import CSVTabBenchContext
 from functions.bench_execute import bench_connect_overhead, bench_execute_single_insert, bench_execute_batch
 from functions.bench_statement import bench_prepare, bench_bind_positional, bench_bind_named, bench_reset_and_rebind
 from functions.bench_query import bench_query_raw_rows, bench_query_mapped, bench_query_typed_reflection, bench_one_row
@@ -434,42 +434,41 @@ def main() raises:
                 t"CREATE VIRTUAL TABLE t USING csv(filename='{csv_path}', header=yes)"
             )
 
-            var csv_tab_context = CSVTabBenchContext(csv_path, file_bytes, Pointer(to=conn))
-
-            def csvtab_full_scan(mut b: Bencher) raises {imm csv_tab_context}:
-                @parameter
-                def do() raises:
-                    var stmt = csv_tab_context.connection[].prepare("SELECT id, name, value, category FROM t", PrepFlag.NONE)
+            
+            def csvtab_full_scan(mut b: Bencher) raises {mut conn}:
+                @always_inline
+                def do() raises {mut conn}:
+                    var stmt = conn.prepare("SELECT id, name, value, category FROM t", PrepFlag.NONE)
                     for _ in stmt.query():
                         pass
-                b.iter[do]()
+                b.iter(do)
 
-            def csvtab_count(mut b: Bencher) raises {imm csv_tab_context}:
-                @parameter
-                def do() raises:
-                    var stmt = csv_tab_context.connection[].prepare("SELECT COUNT(*) FROM t", PrepFlag.NONE)
+            def csvtab_count(mut b: Bencher) raises {mut conn}:
+                @always_inline
+                def do() raises {mut conn}:
+                    var stmt = conn.prepare("SELECT COUNT(*) FROM t", PrepFlag.NONE)
                     for _ in stmt.query():
                         pass
-                b.iter[do]()
+                b.iter(do)
 
-            def csvtab_filter(mut b: Bencher) raises {imm csv_tab_context}:
-                @parameter
-                def do() raises:
-                    var stmt = csv_tab_context.connection[].prepare(
+            def csvtab_filter(mut b: Bencher) raises {mut conn}:
+                @always_inline
+                def do() raises {mut conn}:
+                    var stmt = conn.prepare(
                         "SELECT id, name FROM t WHERE CAST(value AS INTEGER) > 498", PrepFlag.NONE
                     )
                     for _ in stmt.query():
                         pass
-                b.iter[do]()
+                b.iter(do)
 
-            def csvtab_connect(mut b: Bencher) raises {imm csv_tab_context}:
-                @parameter
-                def do() raises:
-                    csv_tab_context.connection[].execute_batch(
-                        t"""CREATE VIRTUAL TABLE t2 USING csv(filename='{csv_tab_context.csv_path}', header=yes);
+            def csvtab_connect(mut b: Bencher) raises {mut conn}:
+                @always_inline
+                def do() raises {mut conn}:
+                    conn.execute_batch(
+                        t"""CREATE VIRTUAL TABLE t2 USING csv(filename='{csv_path}', header=yes);
                         DROP TABLE IF EXISTS t2;"""
                     )
-                b.iter[do]()
+                b.iter(do)
 
             if _benchmark_selected("csvtab_full_scan"):
                 bench.bench_function(csvtab_full_scan, BenchId("csvtab_full_scan"))
