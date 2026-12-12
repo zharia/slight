@@ -13,7 +13,7 @@ from pathlib import Path
 
 from collect_benchmark_data import parse_samples
 
-EXPECTED = {
+CORE_EXPECTED = {
     "connect_overhead",
     "execute_single_insert",
     "execute_batch",
@@ -21,6 +21,40 @@ EXPECTED = {
     "statement_bind_positional",
     "query_raw_rows",
     "transaction_commit",
+}
+
+HOT_PATH_EXPECTED = {
+    "connection": {"connect_overhead"},
+    "execute": {"execute_single_insert", "execute_batch"},
+    "statement": {
+        "statement_prepare",
+        "statement_bind_positional",
+        "statement_bind_named",
+        "statement_reset_and_rebind",
+    },
+    "query": {
+        "query_raw_rows",
+        "query_mapped",
+        "query_typed_reflection",
+        "query_one_row",
+    },
+    "transaction": {
+        "transaction_commit",
+        "transaction_rollback",
+        "savepoint_nested",
+    },
+    "functions": {
+        "udf_registration",
+        "scalar_udf",
+        "aggregate_udf",
+        "window_udf",
+    },
+    "vtab": {
+        "csvtab_connect",
+        "csvtab_count",
+        "csvtab_filter",
+        "csvtab_full_scan",
+    },
 }
 
 
@@ -38,18 +72,23 @@ def checkout_revision(repo: Path, revision: str, destination: Path) -> None:
     run(["git", "worktree", "add", "--detach", str(destination), revision], repo)
 
 
-def benchmark(repo: Path, label: str, revision: str, root: Path) -> dict[str, list[float]]:
+def benchmark(
+    repo: Path, label: str, revision: str, root: Path, group: str | None, expected: set[str]
+) -> dict[str, list[float]]:
     worktree = root / label
     checkout_revision(repo, revision, worktree)
-    output = run(["pixi", "run", "benchmarks-core"], worktree)
+    command = ["pixi", "run", "benchmarks-core"] if group is None else [
+        "pixi", "run", "benchmarks-hot-path", "--group", group
+    ]
+    output = run(command, worktree)
     samples = parse_samples(output)
     grouped: dict[str, list[float]] = {}
     for sample in samples:
         grouped.setdefault(sample["benchmark"], []).append(sample["mean_ms"])
-    if set(grouped) != EXPECTED:
+    if set(grouped) != expected:
         raise RuntimeError(
             f"{label} ({revision}) workload mismatch: "
-            f"missing={sorted(EXPECTED - set(grouped))}, "
+            f"missing={sorted(expected - set(grouped))}, "
             f"unexpected={sorted(set(grouped) - EXPECTED)}"
         )
     bad_counts = {name: len(values) for name, values in grouped.items() if len(values) < 5}
@@ -66,12 +105,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline", required=True, help="Git revision to use as the baseline")
     parser.add_argument("--candidate", required=True, help="Git revision to test")
+    parser.add_argument("--group", choices=sorted(HOT_PATH_EXPECTED))
     parser.add_argument("--threshold-percent", type=float, default=10.0)
     parser.add_argument("--minimum-absolute-ms", type=float, default=0.0005)
     parser.add_argument("--output", type=Path, default=Path("benchmark-regression.json"))
     args = parser.parse_args()
 
     repo = Path.cwd().resolve()
+    expected = CORE_EXPECTED if args.group is None else HOT_PATH_EXPECTED[args.group]
     with tempfile.TemporaryDirectory(prefix="slight-benchmark-") as temporary:
         root = Path(temporary)
         worktrees = [
@@ -86,12 +127,12 @@ def main() -> int:
             # Three paired comparisons alternate the revision order. Each
             # invocation supplies five repetitions; the median pair change
             # tolerates one noisy cloud-runner observation.
-            b1 = benchmark(repo, "baseline-1", args.baseline, root)
-            c1 = benchmark(repo, "candidate-1", args.candidate, root)
-            c2 = benchmark(repo, "candidate-2", args.candidate, root)
-            b2 = benchmark(repo, "baseline-2", args.baseline, root)
-            b3 = benchmark(repo, "baseline-3", args.baseline, root)
-            c3 = benchmark(repo, "candidate-3", args.candidate, root)
+            b1 = benchmark(repo, "baseline-1", args.baseline, root, args.group, expected)
+            c1 = benchmark(repo, "candidate-1", args.candidate, root, args.group, expected)
+            c2 = benchmark(repo, "candidate-2", args.candidate, root, args.group, expected)
+            b2 = benchmark(repo, "baseline-2", args.baseline, root, args.group, expected)
+            b3 = benchmark(repo, "baseline-3", args.baseline, root, args.group, expected)
+            c3 = benchmark(repo, "candidate-3", args.candidate, root, args.group, expected)
         finally:
             for worktree in worktrees:
                 subprocess.run(
@@ -104,7 +145,7 @@ def main() -> int:
 
     comparisons = []
     regression = False
-    for name in sorted(EXPECTED):
+    for name in sorted(expected):
         baseline_pair = [median(b1[name]), median(b2[name]), median(b3[name])]
         candidate_pair = [median(c1[name]), median(c2[name]), median(c3[name])]
         changes = [
@@ -151,7 +192,8 @@ def main() -> int:
             "name": os.environ.get("RUNNER_NAME"),
         },
         "method": {
-            "regime": "core",
+            "regime": "core" if args.group is None else "hot-path",
+            "group": args.group,
             "order": [
                 "baseline", "candidate", "candidate",
                 "baseline", "baseline", "candidate",
