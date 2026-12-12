@@ -34,7 +34,7 @@ def bench_prepare(mut b: Bencher, mut conn: Connection) raises:
         var stmt = conn.prepare("SELECT id, name, value FROM t WHERE id = ?1", PrepFlag.NONE)
         _ = stmt
 
-    b.iter[do]()
+    b.iter(do)
 
 
 def bench_bind_positional(mut b: Bencher, mut conn: Connection) raises:
@@ -48,7 +48,7 @@ def bench_bind_positional(mut b: Bencher, mut conn: Connection) raises:
         for _ in stmt.query((1, "row", 1.5)):
             pass
 
-    b.iter[do]()
+    b.iter(do)
 
 
 def bench_bind_named(mut b: Bencher, mut conn: Connection) raises:
@@ -62,7 +62,7 @@ def bench_bind_named(mut b: Bencher, mut conn: Connection) raises:
         for _ in stmt.query({":id": "1", ":name": "row", ":value": "1.5"}):
             pass
 
-    b.iter[do]()
+    b.iter(do)
 
 
 def bench_reset_and_rebind(mut b: Bencher, mut conn: Connection) raises:
@@ -80,4 +80,4 @@ def bench_reset_and_rebind(mut b: Bencher, mut conn: Connection) raises:
             for _ in stmt.query((i, "row", Float64(i))):
                 pass
 
-    b.iter[do]()
+    b.iter(do)
