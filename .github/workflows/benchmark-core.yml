@@ -32,10 +32,10 @@ jobs:
           pixi run benchmarks-core | tee benchmark-core.txt
       - name: Collect benchmark metadata and structured samples
         run: |
-          python3 scripts/collect_benchmark_data.py \\
-            --report benchmark-core.txt \\
-            --regime core \\
-            --metadata benchmark-environment.json \\
+          python3 scripts/collect_benchmark_data.py \
+            --report benchmark-core.txt \
+            --regime core \
+            --metadata benchmark-environment.json \
             --results benchmark-results.json
       - name: Retain benchmark report
         uses: actions/upload-artifact@v6
