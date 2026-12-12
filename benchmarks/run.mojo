@@ -91,7 +91,9 @@ def _validate_cli_args() raises:
     var args = argv()
     var regime = String("extended")
     var group = String("")
-    var i = 0
+    # argv() includes the script path at index 0 when invoked by Mojo.
+    # Begin parsing at the first user-supplied argument.
+    var i = 1
 
     while i < len(args):
         if args[i] == "--regime":
