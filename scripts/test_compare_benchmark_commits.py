@@ -15,7 +15,9 @@ class ReportShapeTests(unittest.TestCase):
         self.assertEqual(count_report_rows(report), 2)
 
     def test_ignores_header_and_separator(self):
-        report = "| name | metric | iters | min | mean | max | duration |\\n|------|------|------|------|------|------|------|\\n"
+        report = """| name | metric | iters | min | mean | max | duration |
+|------|------|------|------|------|------|------|
+"""
         self.assertEqual(count_report_rows(report), 0)
 
 
