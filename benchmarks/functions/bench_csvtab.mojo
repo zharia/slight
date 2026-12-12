@@ -29,7 +29,6 @@ struct CSVTabBenchContext[origin: ImmOrigin]:
 # ===----------------------------------------------------------------------=== #
 
 
-@parameter
 def bench_csvtab_full_scan[origin: ImmOrigin](mut b: Bencher, context: CSVTabBenchContext[origin]) raises:
     """Full table scan: iterate every row from the CSV virtual table.
 
@@ -46,7 +45,6 @@ file; connection and virtual-table creation are excluded.
     b.iter[do]()
 
 
-@parameter
 def bench_csvtab_count[origin: ImmOrigin](mut b: Bencher, context: CSVTabBenchContext[origin]) raises:
     """COUNT(*) query: full scan aggregated through SQLite.
 
@@ -63,7 +61,6 @@ def bench_csvtab_count[origin: ImmOrigin](mut b: Bencher, context: CSVTabBenchCo
     b.iter[do]()
 
 
-@parameter
 def bench_csvtab_filter[origin: ImmOrigin](mut b: Bencher, context: CSVTabBenchContext[origin]) raises:
     """Filtered scan: WHERE clause that passes roughly half the rows.
 
@@ -82,7 +79,6 @@ def bench_csvtab_filter[origin: ImmOrigin](mut b: Bencher, context: CSVTabBenchC
     b.iter[do]()
 
 
-@parameter
 def bench_csvtab_create_and_drop[origin: ImmOrigin](mut b: Bencher, context: CSVTabBenchContext[origin]) raises:
     """CREATE VIRTUAL TABLE and drop it."""
 
