@@ -16,6 +16,77 @@ from functions.bench_functions import bench_udf_registration, bench_scalar_udf, 
 
 comptime BenchResults = Dict[String, Float64]
 
+def _benchmark_selected(name: String) raises -> Bool:
+    var args = argv()
+    var regime = String("extended")
+    var group = String("")
+    var i = 0
+    while i < len(args):
+        if args[i] == "--regime" and i + 1 < len(args):
+            regime = String(args[i + 1])
+            i += 1
+        elif args[i] == "--group" and i + 1 < len(args):
+            group = String(args[i + 1])
+            i += 1
+        i += 1
+
+    if regime == "extended":
+        return True
+    if regime == "core":
+        return (
+            name == "connect_overhead"
+            or name == "execute_single_insert"
+            or name == "execute_batch"
+            or name == "statement_prepare"
+            or name == "statement_bind_positional"
+            or name == "query_raw_rows"
+            or name == "transaction_commit"
+        )
+    if regime != "hot-path" or group == "":
+        return False
+
+    if group == "connection":
+        return name == "connect_overhead"
+    if group == "execute":
+        return name == "execute_single_insert" or name == "execute_batch"
+    if group == "statement":
+        return (
+            name == "statement_prepare"
+            or name == "statement_bind_positional"
+            or name == "statement_bind_named"
+            or name == "statement_reset_and_rebind"
+        )
+    if group == "query":
+        return (
+            name == "query_raw_rows"
+            or name == "query_mapped"
+            or name == "query_typed_reflection"
+            or name == "query_one_row"
+        )
+    if group == "transaction":
+        return (
+            name == "transaction_commit"
+            or name == "transaction_rollback"
+            or name == "savepoint_nested"
+        )
+    if group == "functions":
+        return (
+            name == "udf_registration"
+            or name == "scalar_udf"
+            or name == "aggregate_udf"
+            or name == "window_udf"
+        )
+    if group == "vtab":
+        return (
+            name == "csvtab_full_scan"
+            or name == "csvtab_count"
+            or name == "csvtab_filter"
+            or name == "csvtab_connect"
+        )
+    return False
+
+
+
 def run_benchmarks(mut m: Bench) raises:
     var args = argv()
     var print_relative = False
@@ -297,11 +368,13 @@ def _build_insert_iteration_bench_data_sql[count: Int]() -> String:
 
 
 def run[func: def (mut Bencher, String) raises capturing, name: String](mut m: Bench, data: String) raises:
-    m.bench_with_input[String, func](BenchId(name), data, [get_gbs_measure(data)])
+    if _benchmark_selected(name):
+        m.bench_with_input[String, func](BenchId(name), data, [get_gbs_measure(data)])
 
 
 def run[func: def (mut Bencher) raises capturing, name: String](mut m: Bench) raises:
-    m.bench_function[func](BenchId(name))
+    if _benchmark_selected(name):
+        m.bench_function[func](BenchId(name))
 
 
 def _bytes_measure(n_bytes: Int) raises -> ThroughputMeasure:
@@ -322,7 +395,8 @@ def run_with_context[
     func: CSVTabBenchFn[origin],
     name: String,
 ](mut m: Bench, ctx: CSVTabBenchContext[origin]) raises:
-    m.bench_with_input[T=CSVTabBenchContext[origin], bench_fn=func](BenchId(name), ctx, [_bytes_measure(ctx.file_bytes)])
+    if _benchmark_selected(name):
+        m.bench_with_input[T=CSVTabBenchContext[origin], bench_fn=func](BenchId(name), ctx, [_bytes_measure(ctx.file_bytes)])
 
 
 comptime ExecuteBenchFn = def (mut Bencher, Connection) raises capturing
@@ -331,7 +405,8 @@ def run[
     func: def (mut Bencher, Connection) raises capturing,
     name: String,
 ](mut m: Bench, conn: Connection) raises:
-    m.bench_with_input[T=Connection, bench_fn=func](BenchId(name), conn)
+    if _benchmark_selected(name):
+        m.bench_with_input[T=Connection, bench_fn=func](BenchId(name), conn)
 
 
 def main() raises:
