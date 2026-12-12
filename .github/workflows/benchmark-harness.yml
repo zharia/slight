@@ -12,6 +12,7 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - benchmarks/**
+      - scripts/collect_benchmark_data.py
       - pixi.toml
       - pixi.lock
       - .github/workflows/benchmark-harness.yml
