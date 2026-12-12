@@ -19,9 +19,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: performance-benchmarks
-  cancel-in-progress: false
 
 jobs:
   hot-path:
