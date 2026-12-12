@@ -48,5 +48,27 @@ def test_backup_incremental_step() raises:
     assert_true(steps > 0)
 
 
+
+def test_backup_handle_blocks_retryable_connection_close() raises:
+    """Both connections remain open until an incremental backup is finished."""
+    var src = Connection.open_in_memory()
+    src.execute_batch("CREATE TABLE t (value INTEGER)")
+    _ = src.execute("INSERT INTO t (value) VALUES (?1)", (42,))
+
+    var dst = Connection.open_in_memory()
+    var backup = src.backup(dst)
+
+    assert_equal(src.try_close().value, SQLITE_BUSY)
+    assert_equal(dst.try_close().value, SQLITE_BUSY)
+
+    # The live backup remains usable after both failed close attempts.
+    while backup.step(1):
+        pass
+    backup^.finish()
+
+    assert_equal(src.try_close().value, SQLITE_OK)
+    assert_equal(dst.try_close().value, SQLITE_OK)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
