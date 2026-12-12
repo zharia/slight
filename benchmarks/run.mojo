@@ -87,6 +87,49 @@ def _benchmark_selected(name: String) raises -> Bool:
 
 
 
+def _validate_cli_args() raises:
+    var args = argv()
+    var regime = String("extended")
+    var group = String("")
+    var i = 0
+
+    while i < len(args):
+        if args[i] == "--regime":
+            if i + 1 >= len(args):
+                raise Error("--regime requires a value")
+            regime = String(args[i + 1])
+            i += 1
+        elif args[i] == "--group":
+            if i + 1 >= len(args):
+                raise Error("--group requires a value")
+            group = String(args[i + 1])
+            i += 1
+        elif args[i] == "--print-relative" or args[i] == "--overwrite":
+            pass
+        else:
+            raise Error(t"Unknown benchmark argument: {args[i]}")
+        i += 1
+
+    if regime != "core" and regime != "hot-path" and regime != "extended":
+        raise Error(t"Unknown benchmark regime: {regime}")
+
+    if regime == "hot-path":
+        if group == "":
+            raise Error("--regime hot-path requires --group")
+        if (
+            group != "connection"
+            and group != "execute"
+            and group != "statement"
+            and group != "query"
+            and group != "transaction"
+            and group != "functions"
+            and group != "vtab"
+        ):
+            raise Error(t"Unknown hot-path group: {group}")
+    elif group != "":
+        raise Error("--group is only valid with --regime hot-path")
+
+
 def run_benchmarks(mut m: Bench) raises:
     var args = argv()
     var print_relative = False
@@ -410,6 +453,7 @@ def run[
 
 
 def main() raises:
+    _validate_cli_args()
     var config = BenchConfig()
     config.verbose_timing = True
     config.flush_denormals = True
