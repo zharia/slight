@@ -75,7 +75,7 @@ def bench_query_raw_rows(mut b: Bencher, mut conn: Connection) raises:
             _ = row.get[String](1)
             _ = row.get[Float64](2)
 
-    b.iter[do]()
+    b.iter(do)
 
 
 def bench_query_mapped(mut b: Bencher, mut conn: Connection) raises:
@@ -89,7 +89,7 @@ def bench_query_mapped(mut b: Bencher, mut conn: Connection) raises:
         for _ in stmt.query[_to_query_row]():
             pass
 
-    b.iter[do]()
+    b.iter(do)
 
 
 def bench_query_typed_reflection(mut b: Bencher, mut conn: Connection) raises:
@@ -103,7 +103,7 @@ def bench_query_typed_reflection(mut b: Bencher, mut conn: Connection) raises:
         for _ in stmt.query[QueryRow]():
             pass
 
-    b.iter[do]()
+    b.iter(do)
 
 
 def bench_one_row(mut b: Bencher, mut conn: Connection) raises:
@@ -115,4 +115,4 @@ def bench_one_row(mut b: Bencher, mut conn: Connection) raises:
     def do() raises {mut conn}:
         _ = conn.one_row[_to_query_row]("SELECT id, name, value FROM t WHERE id = 100")
 
-    b.iter[do]()
+    b.iter(do)
