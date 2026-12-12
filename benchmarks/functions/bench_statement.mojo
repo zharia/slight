@@ -7,10 +7,10 @@ Measures the cost of:
 - Reset + rebind     — prepare once, then reset+rebind+step 20 times in a row, to
   show the amortized per-call cost once the one-time prepare cost is spread out.
 
-Every `do()` closure builds its own connection (and statement) from scratch --
-capturing a `Connection`/`Statement` from the outer function scope into the
-closure passed to `Bencher.iter` triggers a `SQLITE_MISUSE` crash specific to
-the benchmark harness, so all state lives entirely inside the timed closure.
+The harness supplies a connection created outside the timed closure. Each
+iteration prepares its own statement; write cases use a stable primary key
+and `INSERT OR REPLACE` so repeated samples do not grow the table. Preparation,
+binding, and stepping are timed; connection and schema setup are not.
 
 Run from the workspace root::
 
@@ -45,7 +45,7 @@ def bench_bind_positional(mut b: Bencher, conn: Connection) raises:
     @parameter
     def do() raises:
         var stmt = conn.prepare(
-            "INSERT INTO t (id, name, value) VALUES (?1, ?2, ?3)", PrepFlag.NONE
+            "INSERT OR REPLACE INTO t (id, name, value) VALUES (?1, ?2, ?3)", PrepFlag.NONE
         )
         for _ in stmt.query((1, "row", 1.5)):
             pass
@@ -60,7 +60,7 @@ def bench_bind_named(mut b: Bencher, conn: Connection) raises:
     @parameter
     def do() raises:
         var stmt = conn.prepare(
-            "INSERT INTO t (id, name, value) VALUES (:id, :name, :value)", PrepFlag.NONE
+            "INSERT OR REPLACE INTO t (id, name, value) VALUES (:id, :name, :value)", PrepFlag.NONE
         )
         for _ in stmt.query({":id": "1", ":name": "row", ":value": "1.5"}):
             pass
