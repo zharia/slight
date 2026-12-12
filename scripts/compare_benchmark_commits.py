@@ -76,10 +76,8 @@ def checkout_revision(repo: Path, revision: str, destination: Path) -> None:
 
 
 def benchmark(
-    repo: Path, label: str, revision: str, root: Path, group: str | None, expected: set[str]
+    worktree: Path, label: str, revision: str, group: str | None, expected: set[str]
 ) -> dict[str, list[float]]:
-    worktree = root / label
-    checkout_revision(repo, revision, worktree)
     command = ["pixi", "run", "benchmarks-core"] if group is None else [
         "pixi", "run", "benchmarks-hot-path", "--group", group
     ]
@@ -142,24 +140,20 @@ def main() -> int:
     expected = CORE_EXPECTED if args.group is None else HOT_PATH_EXPECTED[args.group]
     with tempfile.TemporaryDirectory(prefix="slight-benchmark-") as temporary:
         root = Path(temporary)
-        worktrees = [
-            root / "baseline-1",
-            root / "candidate-1",
-            root / "candidate-2",
-            root / "baseline-2",
-            root / "baseline-3",
-            root / "candidate-3",
-        ]
+        baseline_tree = root / "baseline"
+        candidate_tree = root / "candidate"
+        worktrees = [baseline_tree, candidate_tree]
         try:
-            # Three paired comparisons alternate the revision order. Each
-            # invocation supplies five repetitions; the median pair change
-            # tolerates one noisy cloud-runner observation.
-            b1 = benchmark(repo, "baseline-1", args.baseline, root, args.group, expected)
-            c1 = benchmark(repo, "candidate-1", args.candidate, root, args.group, expected)
-            c2 = benchmark(repo, "candidate-2", args.candidate, root, args.group, expected)
-            b2 = benchmark(repo, "baseline-2", args.baseline, root, args.group, expected)
-            b3 = benchmark(repo, "baseline-3", args.baseline, root, args.group, expected)
-            c3 = benchmark(repo, "candidate-3", args.candidate, root, args.group, expected)
+            checkout_revision(repo, args.baseline, baseline_tree)
+            checkout_revision(repo, args.candidate, candidate_tree)
+            # Reuse each revision's worktree and Pixi environment across three
+            # paired comparisons. This avoids repeated environment creation.
+            b1 = benchmark(baseline_tree, "baseline-1", args.baseline, args.group, expected)
+            c1 = benchmark(candidate_tree, "candidate-1", args.candidate, args.group, expected)
+            c2 = benchmark(candidate_tree, "candidate-2", args.candidate, args.group, expected)
+            b2 = benchmark(baseline_tree, "baseline-2", args.baseline, args.group, expected)
+            b3 = benchmark(baseline_tree, "baseline-3", args.baseline, args.group, expected)
+            c3 = benchmark(candidate_tree, "candidate-3", args.candidate, args.group, expected)
         finally:
             for worktree in worktrees:
                 subprocess.run(
