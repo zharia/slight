@@ -9,6 +9,10 @@ on:
       - .github/workflows/benchmark-core.yml
       - .github/workflows/benchmark-hot-path.yml
       - .github/workflows/benchmark-extended.yml
+      - scripts/test_collect_benchmark_data.py
+      - .github/workflows/benchmark-core.yml
+      - .github/workflows/benchmark-hot-path.yml
+      - .github/workflows/benchmark-extended.yml
       - pixi.toml
       - pixi.lock
       - .github/workflows/benchmark-harness.yml
