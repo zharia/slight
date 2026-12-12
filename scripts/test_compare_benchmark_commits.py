@@ -98,7 +98,7 @@ class ClassificationTests(unittest.TestCase):
             threshold_percent=10.0,
             minimum_absolute_ms=0.0005,
         )
-        self.assertEqual(status, "pass")
+        self.assertEqual(status, "inconclusive")
         self.assertAlmostEqual(median_change, 0.8)
         self.assertGreater(spread, 20.0)
 
@@ -109,9 +109,18 @@ class ClassificationTests(unittest.TestCase):
             threshold_percent=10.0,
             minimum_absolute_ms=0.0005,
         )
-        self.assertEqual(status, "pass")
+        self.assertEqual(status, "inconclusive")
         self.assertAlmostEqual(median_change, 0.8)
         self.assertGreater(spread, 50.0)
+
+    def test_large_percentage_spread_below_absolute_floor_is_not_inconclusive(self):
+        status, _, _, _ = classify_comparison(
+            [0.1, 35.0, 0.2],
+            [0.000001, 0.000002, 0.000001],
+            threshold_percent=10.0,
+            minimum_absolute_ms=0.0005,
+        )
+        self.assertEqual(status, "pass")
 
     def test_two_consistent_regression_pairs_are_sufficient(self):
         status, _, _, _ = classify_comparison(
