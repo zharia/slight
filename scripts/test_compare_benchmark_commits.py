@@ -8,7 +8,7 @@ class SampleValidationTests(unittest.TestCase):
     def setUp(self):
         self.expected = {"connect_overhead"}
         self.samples = [
-            {"benchmark": "connect_overhead", "mean_ms": 0.01, "iterations": 100}
+            {"benchmark": "connect_overhead", "metric_ms": 0.01, "iterations": 100, "min_ms": 0.009, "mean_ms": 0.01, "max_ms": 0.011, "duration_ms": 1.0}
             for _ in range(5)
         ]
 
@@ -47,6 +47,18 @@ class SampleValidationTests(unittest.TestCase):
             malformed[0] = {**malformed[0], "mean_ms": timing}
             with self.subTest(timing=timing), self.assertRaisesRegex(RuntimeError, "invalid timing"):
                 validate_samples(malformed, self.expected, "candidate")
+
+    def test_malformed_non_mean_metric_is_inconclusive(self):
+        malformed = list(self.samples)
+        malformed[0] = {**malformed[0], "max_ms": float("inf")}
+        with self.assertRaisesRegex(RuntimeError, "invalid timing"):
+            validate_samples(malformed, self.expected, "candidate")
+
+    def test_inverted_timing_range_is_inconclusive(self):
+        malformed = list(self.samples)
+        malformed[0] = {**malformed[0], "min_ms": 0.02}
+        with self.assertRaisesRegex(RuntimeError, "invalid timing"):
+            validate_samples(malformed, self.expected, "candidate")
 
     def test_non_positive_iteration_count_is_inconclusive(self):
         malformed = list(self.samples)
