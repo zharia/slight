@@ -151,6 +151,29 @@ cannot currently complete. Assertions are reserved for violated internal
 invariants; debug assertions are development-time diagnostics and are not a
 replacement for runtime error handling.
 
+### Shutdown regression coverage
+
+The connection tests exercise both shutdown contracts:
+
+- A retryable close returns `SQLITE_BUSY` while a native statement is outstanding,
+  leaves the wrapper usable, and succeeds after that statement is finalized.
+- A successful `try_close()` is idempotent while the wrapper remains alive.
+- A successful consuming `close()` reports `SQLITE_OK`.
+- A failed consuming `close()` reports `SQLITE_BUSY` without invalidating the
+  native connection or the outstanding statement.
+
+These cases are tested because SQLite resource lifetimes are runtime conditions,
+not necessarily programming errors. Returning SQLite's result lets callers
+release outstanding resources and recover. The consuming API is deliberately
+different: it transfers no opportunity to retry, so its failure path must
+preserve any native state SQLite may still reference. The tests retain the raw
+native handle solely to clean up after verifying that behaviour.
+
+The suite currently focuses on statement-driven `SQLITE_BUSY` paths. Separate
+BLOB, backup, and virtual-table module lifetime tests remain useful extensions;
+they should be added when those resource-specific lifecycle paths can be
+exercised deterministically without relying on undefined ownership behaviour.
+
 ## Quick Start
 
 ### Opening a Connection
