@@ -8,6 +8,8 @@ on:
       - scripts/test_collect_benchmark_data.py
       - scripts/compare_benchmark_commits.py
       - .github/workflows/benchmark-regression.yml
+      - scripts/compare_benchmark_commits.py
+      - .github/workflows/benchmark-regression.yml
       - .github/workflows/benchmark-core.yml
       - .github/workflows/benchmark-hot-path.yml
       - .github/workflows/benchmark-extended.yml
