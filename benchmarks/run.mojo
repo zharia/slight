@@ -461,9 +461,9 @@ def main() raises:
                         pass
                 b.iter(do)
 
-            def csvtab_connect(mut b: Bencher) raises {mut conn}:
+            def csvtab_connect(mut b: Bencher) raises {mut conn, imm csv_path}:
                 @always_inline
-                def do() raises {mut conn}:
+                def do() raises {mut conn, imm csv_path}:
                     conn.execute_batch(
                         t"""CREATE VIRTUAL TABLE t2 USING csv(filename='{csv_path}', header=yes);
                         DROP TABLE IF EXISTS t2;"""
