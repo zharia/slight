@@ -189,19 +189,29 @@ benchmark repetitions per invocation. The median of the three paired changes
 limits the influence of one unusually noisy cloud-runner observation.
 
 Each Core workload is evaluated independently using the median of five
-repetitions in each invocation, then the median of the three paired percentage
-changes. A workload is flagged as a regression when that median change exceeds
-10% and the median absolute slowdown exceeds a small timing floor. A 5–10%
-median slowdown above that same floor is advisory. Pair-to-pair spread is retained in the JSON report
-for diagnosing noisy measurements. These are deliberately conservative
+repetitions in each invocation, then the three paired percentage changes.
+Classification requires agreement across the paired runs:
+
+- **Regression:** at least two of three pairs exceed 10% slowdown and the
+  absolute timing floor of 0.0005 ms.
+- **Advisory:** absent a confirmed regression, at least two of three pairs
+  exceed 5% slowdown and the same absolute timing floor.
+- **Inconclusive:** pair-to-pair spread exceeds 20 percentage points and at
+  least one pair has an absolute timing change above the timing floor. This
+  fails the check rather than silently treating unreliable evidence as a pass.
+- **Pass:** none of the above conditions applies.
+
+The JSON report retains each pair's percentage and absolute timing changes,
+the median change, and pair spread. These are deliberately conservative
 initial thresholds, not a claim that cloud-runner noise has been fully
 characterised.
 
 When a change touches a subsystem with additional benchmarks, the same
-workflow also runs its corresponding Hot-path group: statement/binding and
-query mapping code, transaction code, scalar/aggregate/window functions, or
-virtual-table code. Connection-layer and low-level C binding changes trigger
-all five targeted groups because they can affect every higher-level path.
+workflow also runs its corresponding Hot-path group: connection, execute,
+statement/binding, query mapping, transaction, scalar/aggregate/window
+functions, or virtual tables. Connection-layer and low-level C binding
+changes trigger all seven targeted groups because they can affect every
+higher-level path.
 Unrelated changes pay only the Core comparison cost.
 
 The check is intended as an early warning on direct pushes to `main`; it
