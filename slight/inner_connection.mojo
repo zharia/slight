@@ -211,12 +211,14 @@ struct InnerConnection(Deinitable where False, Movable):
         return result
 
     def close(deinit self) -> SQLite3Result:
-        """Closes the SQLite connection, consuming this wrapper.
+        """Attempts a final close and consumes this wrapper regardless of result.
 
         Prefer `try_close()` when outstanding SQLite resources may require the
-        caller to retry. If destruction proceeds after SQLITE_BUSY, SQLite still
-        owns a live connection; module allocations are intentionally leaked so
-        that SQLite cannot dereference freed module memory.
+        caller to retry. If sqlite3_close() returns anything other than
+        SQLITE_OK, SQLite still owns a live connection. The consumed wrapper
+        cannot retry that close, so the native connection handle and any
+        virtual-table module allocations SQLite may still reference are
+        intentionally left allocated rather than risking use-after-free.
 
         Returns:
             The SQLite3Result code from SQLite.

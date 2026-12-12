@@ -140,7 +140,12 @@ struct Connection(Movable):
         self = Connection.open(path)
 
     def __deinit__(deinit self):
-        """Closes the connection when it is deleted."""
+        """Attempts a final close when the wrapper is destroyed.
+
+        The destructor cannot report or retry a failed SQLite close. Call
+        try_close() explicitly when the result must be checked or recovery
+        from SQLITE_BUSY is required.
+        """
         _ = self^.close()
 
     def __enter__(var self) -> Self:
@@ -241,16 +246,25 @@ struct Connection(Movable):
     def try_close(mut self) -> SQLite3Result:
         """Attempts to close the SQLite connection without consuming the wrapper.
 
-        Returns SQLITE_BUSY while statements, BLOB handles, or backups remain
-        outstanding. In that case the wrapper remains valid and this method may
-        be retried after those resources have been released.
+        Returns SQLite's result code. If SQLite refuses the close (commonly
+        SQLITE_BUSY because native statements, BLOB handles, or backups remain
+        outstanding), the connection remains open and this wrapper remains
+        valid. Release the outstanding resources and retry with this wrapper.
+
+        Returns:
+            The SQLite result code; SQLITE_OK means the connection was closed.
         """
         return self.db.try_close()
 
     def close(deinit self) -> SQLite3Result:
-        """Closes the SQLite connection, consuming the wrapper.
+        """Attempts a final close and consumes the wrapper regardless of result.
 
-        Use try_close() when the caller may need to retry after SQLITE_BUSY.
+        If SQLite refuses to close, the native connection remains open but the
+        wrapper is consumed, so this operation cannot be retried. Use
+        try_close() when the result must be checked and recovery may be needed.
+
+        Returns:
+            The SQLite result code from sqlite3_close().
         """
         return self.db^.close()
 

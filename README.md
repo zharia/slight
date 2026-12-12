@@ -103,10 +103,19 @@ The library is resolved in this order:
 
 ## Connection Shutdown
 
-A connection can be closed explicitly with `close()`, which returns SQLite's
-result code. Use `try_close()` when outstanding statements, BLOB handles, or
-backup objects may cause `SQLITE_BUSY`: it preserves the wrapper and can be
-retried after those resources have been finalized or closed.
+SQLite connection shutdown has two distinct APIs:
+
+- `try_close()` attempts `sqlite3_close()` **without consuming the wrapper**.
+  It returns SQLite's result code. If SQLite returns `SQLITE_BUSY`, the
+  connection remains open and the same wrapper can be used to release
+  outstanding resources and retry.
+- `close()` consumes the wrapper and returns SQLite's result code. It is
+  therefore a final, non-retryable operation: if it returns anything other
+  than `SQLITE_OK`, the native SQLite connection has not been closed, but the
+  wrapper has nevertheless been consumed. Use this only when the caller does
+  not need to recover from a failed close.
+
+Prefer `try_close()` whenever failure is possible or recovery matters:
 
 ```mojo
 from slight.connection import Connection
@@ -114,17 +123,33 @@ from slight.result import SQLite3Result
 
 def main() raises:
     var db = Connection.open_in_memory()
-    # Finalize statements and close BLOB/backup handles before this point.
+
+    # Release statements, BLOB handles and backup handles before shutdown.
     var result = db.try_close()
     if result != SQLite3Result.OK:
-        raise Error("Could not close SQLite connection")
+        raise Error(t"Could not close SQLite connection: {result}")
 ```
 
-The connection destructor cannot retry a failed close. Applications that use
-raw SQLite handles or retain child resources must call `try_close()` and
-confirm `SQLITE_OK` before allowing the wrapper to leave scope. Virtual-table
-module allocations are retained whenever SQLite refuses to close the
-connection, rather than being freed while SQLite may still reference them.
+A failed `try_close()` leaves the wrapper and native connection available;
+release the outstanding SQLite resources and call `try_close()` again.
+Whether a particular child-resource lifetime can coexist with a close attempt
+is also constrained by the Mojo ownership/origin model. Raw-pointer and other
+unsafe escape hatches can bypass those constraints, so callers using them
+must manage native resource lifetimes explicitly.
+
+The destructor calls the consuming `close()` and cannot report or retry its
+result. If that close fails, SQLite still has a live native connection but
+the wrapper is gone. The implementation deliberately does not free the
+connection handle or virtual-table module allocations that SQLite may still
+reference; those allocations are leaked rather than risking use-after-free.
+This is a last-resort safety measure, not a substitute for explicitly
+checking `try_close()` when shutdown success matters.
+
+More generally, SQLite result codes describe operational outcomes and should
+be handled as results, not treated as assertions merely because an operation
+cannot currently complete. Assertions are reserved for violated internal
+invariants; debug assertions are development-time diagnostics and are not a
+replacement for runtime error handling.
 
 ## Quick Start
 
