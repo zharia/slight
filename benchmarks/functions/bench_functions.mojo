@@ -66,7 +66,6 @@ def sum_value(acc: Optional[Int64]) raises -> Optional[Int64]:
 # ===----------------------------------------------------------------------=== #
 
 
-@parameter
 def bench_udf_registration(mut b: Bencher) raises:
     """Cost of `create_scalar_function[...]` itself, with no invocation."""
 
@@ -78,7 +77,6 @@ def bench_udf_registration(mut b: Bencher) raises:
     b.iter[do]()
 
 
-@parameter
 def bench_scalar_udf(mut b: Bencher, conn: Connection) raises:
     """Register and call a scalar function over 200 rows."""
 
@@ -92,7 +90,6 @@ def bench_scalar_udf(mut b: Bencher, conn: Connection) raises:
     b.iter[do]()
 
 
-@parameter
 def bench_aggregate_udf(mut b: Bencher, conn: Connection) raises:
     """Register `my_sum` and run `SELECT my_sum(value) FROM t` over 200 rows."""
 
@@ -110,7 +107,6 @@ def bench_aggregate_udf(mut b: Bencher, conn: Connection) raises:
     b.iter[do]()
 
 
-@parameter
 def bench_window_udf(mut b: Bencher, conn: Connection) raises:
     """Register `my_sum` as a window function and run a windowed `OVER (...)`
     query over 200 rows."""
