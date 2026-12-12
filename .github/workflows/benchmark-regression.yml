@@ -1,0 +1,62 @@
+name: Performance Regression - Core
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - slight/**
+      - benchmarks/**
+      - scripts/collect_benchmark_data.py
+      - scripts/compare_benchmark_commits.py
+      - pixi.toml
+      - pixi.lock
+      - .github/workflows/benchmark-regression.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: performance-benchmarks
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    name: Same-runner Core regression comparison (Linux x86-64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout candidate and fetch comparison history
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Set up Pixi
+        uses: prefix-dev/setup-pixi@v0.11.3
+        with:
+          pixi-version: v0.77.1
+          cache: true
+
+      - name: Compare previous revision with candidate
+        shell: bash
+        env:
+          BASELINE_SHA: \${{ github.event.before }}
+          CANDIDATE_SHA: \${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$BASELINE_SHA" || "$BASELINE_SHA" =~ ^0+$ ]]; then
+            echo "No previous revision is available for comparison."
+            exit 2
+          fi
+          python3 scripts/compare_benchmark_commits.py \
+            --baseline "$BASELINE_SHA" \
+            --candidate "$CANDIDATE_SHA" \
+            --output benchmark-regression.json
+
+      - name: Retain regression comparison
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: benchmark-regression-core-\${{ github.sha }}
+          path: benchmark-regression.json
+          if-no-files-found: ignore
+          retention-days: 14
