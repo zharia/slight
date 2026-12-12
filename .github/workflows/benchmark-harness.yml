@@ -5,6 +5,10 @@ on:
     paths:
       - benchmarks/**
       - scripts/collect_benchmark_data.py
+      - scripts/test_collect_benchmark_data.py
+      - .github/workflows/benchmark-core.yml
+      - .github/workflows/benchmark-hot-path.yml
+      - .github/workflows/benchmark-extended.yml
       - pixi.toml
       - pixi.lock
       - .github/workflows/benchmark-harness.yml
@@ -37,8 +41,10 @@ jobs:
         with:
           pixi-version: v0.77.1
           cache: true
-      - name: Validate benchmark data collector syntax
-        run: python3 -m py_compile scripts/collect_benchmark_data.py
+      - name: Validate benchmark data collector and sample parser
+        run: |
+          python3 -m py_compile scripts/collect_benchmark_data.py scripts/test_collect_benchmark_data.py
+          python3 -m unittest scripts/test_collect_benchmark_data.py
       - name: Compile benchmark harness without executing benchmarks
         run: pixi run mojo build -I . benchmarks/run.mojo -o /tmp/slight-benchmark-runner
       - name: Validate benchmark regime and group CLI without running benchmarks
