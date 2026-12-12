@@ -72,7 +72,7 @@ def installed_sqlite_package() -> dict[str, Any] | None:
     raw_text = command_output(["pixi", "list"])
     if raw_text:
         for line in raw_text.splitlines():
-            match = re.match(r"^\\s*(sqlite|libsqlite|sqlite3)\\s+(\\S+)\\s+(\\S+)", line, re.IGNORECASE)
+            match = re.match(r"^\s*(sqlite|libsqlite|sqlite3)\s+(\S+)\s+(\S+)", line, re.IGNORECASE)
             if match:
                 return {
                     "name": match.group(1),
