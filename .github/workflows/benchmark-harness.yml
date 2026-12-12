@@ -8,6 +8,8 @@ on:
       - scripts/test_collect_benchmark_data.py
       - scripts/test_compare_benchmark_commits.py
       - scripts/compare_benchmark_commits.py
+      - scripts/benchmark_affected_groups.py
+      - scripts/test_benchmark_affected_groups.py
       - .github/workflows/benchmark-regression.yml
       - .github/workflows/benchmark-core.yml
       - .github/workflows/benchmark-hot-path.yml
@@ -23,6 +25,8 @@ on:
       - scripts/test_collect_benchmark_data.py
       - scripts/test_compare_benchmark_commits.py
       - scripts/compare_benchmark_commits.py
+      - scripts/benchmark_affected_groups.py
+      - scripts/test_benchmark_affected_groups.py
       - .github/workflows/benchmark-regression.yml
       - .github/workflows/benchmark-core.yml
       - .github/workflows/benchmark-hot-path.yml
@@ -53,8 +57,8 @@ jobs:
           cache: true
       - name: Validate benchmark data collector and sample parser
         run: |
-          python3 -m py_compile scripts/collect_benchmark_data.py scripts/test_collect_benchmark_data.py scripts/compare_benchmark_commits.py scripts/test_compare_benchmark_commits.py
-          python3 -m unittest scripts/test_collect_benchmark_data.py scripts/test_compare_benchmark_commits.py
+          python3 -m py_compile scripts/collect_benchmark_data.py scripts/test_collect_benchmark_data.py scripts/compare_benchmark_commits.py scripts/test_compare_benchmark_commits.py scripts/benchmark_affected_groups.py scripts/test_benchmark_affected_groups.py
+          python3 -m unittest scripts/test_collect_benchmark_data.py scripts/test_compare_benchmark_commits.py scripts/test_benchmark_affected_groups.py
           python3 scripts/compare_benchmark_commits.py --help >/dev/null
       - name: Compile benchmark harness without executing benchmarks
         run: pixi run mojo build -I . benchmarks/run.mojo -o /tmp/slight-benchmark-runner
