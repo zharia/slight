@@ -1,7 +1,7 @@
 """Tests for robust benchmark regression classification."""
 import unittest
 
-from compare_benchmark_commits import classify_comparison
+from scripts.compare_benchmark_commits import classify_comparison
 
 
 class ClassificationTests(unittest.TestCase):
