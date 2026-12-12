@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import os
 import statistics
 import subprocess
@@ -75,12 +74,28 @@ def main() -> int:
     repo = Path.cwd().resolve()
     with tempfile.TemporaryDirectory(prefix="slight-benchmark-") as temporary:
         root = Path(temporary)
-        # ABBA ordering reduces simple time-order bias: baseline, candidate,
-        # candidate, baseline. Each invocation supplies five repetitions.
-        b1 = benchmark(repo, "baseline-1", args.baseline, root)
-        c1 = benchmark(repo, "candidate-1", args.candidate, root)
-        c2 = benchmark(repo, "candidate-2", args.candidate, root)
-        b2 = benchmark(repo, "baseline-2", args.baseline, root)
+        worktrees = [
+            root / "baseline-1",
+            root / "candidate-1",
+            root / "candidate-2",
+            root / "baseline-2",
+        ]
+        try:
+            # ABBA ordering reduces simple time-order bias. Each invocation
+            # supplies five repetitions.
+            b1 = benchmark(repo, "baseline-1", args.baseline, root)
+            c1 = benchmark(repo, "candidate-1", args.candidate, root)
+            c2 = benchmark(repo, "candidate-2", args.candidate, root)
+            b2 = benchmark(repo, "baseline-2", args.baseline, root)
+        finally:
+            for worktree in worktrees:
+                subprocess.run(
+                    ["git", "worktree", "remove", "--force", str(worktree)],
+                    cwd=repo,
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                )
 
     comparisons = []
     regression = False
