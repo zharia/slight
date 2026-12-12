@@ -74,7 +74,7 @@ def bench_udf_registration(mut b: Bencher) raises:
         var conn = Connection.open_in_memory()
         conn.create_scalar_function[halve]("halve", n_arg=1)
 
-    b.iter[do]()
+    b.iter(do)
 
 
 def bench_scalar_udf(mut b: Bencher, mut conn: Connection) raises:
@@ -87,7 +87,7 @@ def bench_scalar_udf(mut b: Bencher, mut conn: Connection) raises:
         for _ in stmt.query():
             pass
 
-    b.iter[do]()
+    b.iter(do)
 
 
 def bench_aggregate_udf(mut b: Bencher, mut conn: Connection) raises:
@@ -104,7 +104,7 @@ def bench_aggregate_udf(mut b: Bencher, mut conn: Connection) raises:
         for _ in stmt.query():
             pass
 
-    b.iter[do]()
+    b.iter(do)
 
 
 def bench_window_udf(mut b: Bencher, mut conn: Connection) raises:
@@ -125,4 +125,4 @@ def bench_window_udf(mut b: Bencher, mut conn: Connection) raises:
         for _ in stmt.query():
             pass
 
-    b.iter[do]()
+    b.iter(do)
