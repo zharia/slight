@@ -445,7 +445,7 @@ def main() raises:
     if _benchmark_selected("statement_prepare"):
         # prepare / bind / reset
         with Connection.open_in_memory() as conn:
-            conn.execute_batch("CREATE TABLE t (id INTEGER, name TEXT, value REAL)")
+            conn.execute_batch("CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT, value REAL)")
             run[bench_prepare, "statement_prepare"](bench, conn)
             run[bench_bind_positional, "statement_bind_positional"](bench, conn)
             run[bench_bind_named, "statement_bind_named"](bench, conn)
