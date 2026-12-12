@@ -118,7 +118,10 @@ def classify_comparison(
         and median_absolute_change > minimum_absolute_ms
     ):
         status = "regression"
-    elif median_change > threshold_percent / 2:
+    elif (
+        median_change > threshold_percent / 2
+        and median_absolute_change > minimum_absolute_ms
+    ):
         status = "advisory"
     else:
         status = "pass"
