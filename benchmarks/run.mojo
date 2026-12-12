@@ -424,7 +424,9 @@ def main() raises:
             print("Benchmark CLI arguments are valid.")
             return
 
-    var config = BenchConfig()
+    # Use multiple independent repetitions so min/mean/max describe a sample
+    # distribution rather than collapsing to one identical measurement.
+    var config = BenchConfig(num_repetitions=5)
     config.verbose_timing = True
     config.flush_denormals = True
     config.show_progress = True
