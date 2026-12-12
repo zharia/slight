@@ -28,7 +28,6 @@ comptime INSERT_COUNT = 50
 # ===----------------------------------------------------------------------=== #
 
 
-@parameter
 def bench_transaction_commit(mut b: Bencher, conn: Connection) raises:
     """50 stable-key replacement writes wrapped in a transaction, committed at the end."""
 
@@ -42,7 +41,6 @@ def bench_transaction_commit(mut b: Bencher, conn: Connection) raises:
     b.iter[do]()
 
 
-@parameter
 def bench_transaction_rollback(mut b: Bencher, conn: Connection) raises:
     """50 stable-key replacement writes wrapped in a transaction, then implicitly
     rolled back on scope exit without an explicit commit."""
@@ -57,7 +55,6 @@ def bench_transaction_rollback(mut b: Bencher, conn: Connection) raises:
     b.iter[do]()
 
 
-@parameter
 def bench_savepoint_nested(mut b: Bencher, conn: Connection) raises:
     """A single savepoint nested inside a transaction, with both committed; the write replaces a stable key."""
 
