@@ -64,6 +64,47 @@ def test_close_retry() raises:
     assert_equal(db.try_close().value, SQLITE_OK)
 
 
+def test_try_close_success() raises:
+    var db = Connection.open_in_memory()
+    assert_equal(db.try_close().value, SQLITE_OK)
+    # A successful close is idempotent while the wrapper remains alive.
+    assert_equal(db.try_close().value, SQLITE_OK)
+
+
+def test_consuming_close_success() raises:
+    var db = Connection.open_in_memory()
+    assert_equal(db^.close().value, SQLITE_OK)
+
+
+def test_consuming_close_busy_preserves_native_connection() raises:
+    var db = Connection.open_in_memory()
+
+    # Keep a raw SQLite statement alive so sqlite3_close() must return BUSY.
+    var sql: String = "SELECT 1"
+    var sql_ptr = sql.unsafe_cstr_ptr()
+    var c_tail = Pointer(to=sql_ptr)
+    var raw_stmt = Pointer[sqlite3_stmt]()
+    var rc = sqlite_ffi()[].prepare_v3(
+        db.db.db,
+        sql_ptr,
+        Int32(len(sql) + 1),
+        1,
+        Pointer(to=raw_stmt),
+        c_tail,
+    )
+    assert_equal(rc.value, SQLITE_OK)
+
+    # Preserve the native handle for test cleanup: close() consumes db
+    # even though SQLite refuses to close the connection.
+    var native_db = db.db.db
+    assert_equal(db^.close().value, SQLITE_BUSY)
+
+    # The outstanding native statement remains valid and can be finalized.
+    assert_equal(sqlite_ffi()[].finalize(raw_stmt).value, SQLITE_OK)
+    # The failed consuming close did not destroy the native connection.
+    assert_equal(sqlite_ffi()[].close(native_db).value, SQLITE_OK)
+
+
 # def test_table_creation_and_insertion() raises:
 #     var db = Connection.open_in_memory()
 
