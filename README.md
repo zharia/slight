@@ -189,10 +189,11 @@ initial thresholds, not a claim that cloud-runner noise has been fully
 characterised.
 
 When a change touches a subsystem with additional benchmarks, the same
-workflow also runs its corresponding Hot-path group: statement/binding code,
-row and type-mapping code, transaction code, scalar/aggregate/window functions,
-or virtual-table code. Low-level C binding changes trigger all five of those
-targeted groups. Unrelated changes pay only the Core comparison cost.
+workflow also runs its corresponding Hot-path group: statement/binding and
+query mapping code, transaction code, scalar/aggregate/window functions, or
+virtual-table code. Connection-layer and low-level C binding changes trigger
+all five targeted groups because they can affect every higher-level path.
+Unrelated changes pay only the Core comparison cost.
 
 The check is intended as an early warning on direct pushes to `main`; it
 detects a regression after the push rather than preventing the commit. It
