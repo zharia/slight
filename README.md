@@ -183,7 +183,7 @@ Each Core workload is evaluated independently using the median of five
 repetitions in each invocation, then the median of the three paired percentage
 changes. A workload is flagged as a regression when that median change exceeds
 10% and the median absolute slowdown exceeds a small timing floor. A 5–10%
-median slowdown is advisory. Pair-to-pair spread is retained in the JSON report
+median slowdown above that same floor is advisory. Pair-to-pair spread is retained in the JSON report
 for diagnosing noisy measurements. These are deliberately conservative
 initial thresholds, not a claim that cloud-runner noise has been fully
 characterised.
