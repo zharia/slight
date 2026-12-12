@@ -28,11 +28,11 @@ comptime INSERT_COUNT = 50
 # ===----------------------------------------------------------------------=== #
 
 
-def bench_transaction_commit(mut b: Bencher, conn: Connection) raises:
+def bench_transaction_commit(mut b: Bencher, mut conn: Connection) raises:
     """50 stable-key replacement writes wrapped in a transaction, committed at the end."""
 
-    @parameter
-    def do() raises:
+    @always_inline
+    def do() raises {mut conn}:
         with conn.transaction() as tx:
             for i in range(INSERT_COUNT):
                 _ = tx.execute("INSERT OR REPLACE INTO t (id) VALUES (?1)", (i,))
@@ -41,12 +41,12 @@ def bench_transaction_commit(mut b: Bencher, conn: Connection) raises:
     b.iter[do]()
 
 
-def bench_transaction_rollback(mut b: Bencher, conn: Connection) raises:
+def bench_transaction_rollback(mut b: Bencher, mut conn: Connection) raises:
     """50 stable-key replacement writes wrapped in a transaction, then implicitly
     rolled back on scope exit without an explicit commit."""
 
-    @parameter
-    def do() raises:
+    @always_inline
+    def do() raises {mut conn}:
         with conn.transaction() as tx:
             for i in range(INSERT_COUNT):
                 _ = tx.execute("INSERT OR REPLACE INTO t (id) VALUES (?1)", (i,))
@@ -55,11 +55,11 @@ def bench_transaction_rollback(mut b: Bencher, conn: Connection) raises:
     b.iter[do]()
 
 
-def bench_savepoint_nested(mut b: Bencher, conn: Connection) raises:
+def bench_savepoint_nested(mut b: Bencher, mut conn: Connection) raises:
     """A single savepoint nested inside a transaction, with both committed; the write replaces a stable key."""
 
-    @parameter
-    def do() raises:
+    @always_inline
+    def do() raises {mut conn}:
         with conn.transaction() as tx:
             with tx.savepoint() as sp:
                 _ = sp.execute("INSERT OR REPLACE INTO t (id) VALUES (?1)", (1,))
