@@ -145,10 +145,10 @@ Each workflow retains three complementary artifacts:
   iteration count, and timing measurements.
 
 The structured records preserve the individual samples; they do not collapse
-five repetitions into one mean. This is the input for subsequent historical
-analysis and platform-specific baseline convergence. The environment file is
-a fingerprint of the information exposed by the runner, not a guarantee of
-dedicated CPU time or isolation from cloud-host contention.
+five repetitions into one mean. These files support inspection and reproducible
+comparisons. The environment file is a fingerprint of information exposed by
+the runner, not a guarantee of dedicated CPU time or isolation from cloud-host
+contention.
 
 The three performance workflows share a concurrency group so benchmark
 workflows do not intentionally overlap. GitHub Actions retains at most one
@@ -171,12 +171,26 @@ five repetitions are sufficient for every workload: platform-specific
 baselines and repeated-run noise analysis are still required before setting
 statistically defensible regression thresholds.
 
-The regimes currently partition execution and retain reports; they do not yet
-constitute an automated performance regression gate. The existing
-`bench_result.txt` is a single-machine historical report and must not be used
-as a cross-platform baseline. Until platform-specific baselines and noise
-characteristics are established, benchmark reports are evidence for review,
-not pass/fail performance claims.
+The **Performance Regression - Core** workflow runs when benchmark-relevant
+source or dependency files change on `main`. It compares the previous revision
+with the new revision on the same GitHub-hosted runner. The comparison uses an
+ABBA execution order (baseline, candidate, candidate, baseline), with five
+benchmark repetitions per invocation, to reduce simple time-order bias.
+
+Each Core workload is evaluated independently using the median of its five
+repetitions in each invocation. A workload is flagged as a regression only
+when both paired comparisons are more than 10% slower and exceed a small
+absolute timing floor. A one-sided or inconsistent result is marked
+inconclusive and fails the check for investigation; a consistent 5–10%
+slowdown is advisory. These are deliberately conservative initial thresholds,
+not a claim that cloud-runner noise has been fully characterised.
+
+The check is intended as an early warning on direct pushes to `main`; it
+detects a regression after the push rather than preventing the commit. It
+covers Linux x86-64 Core workloads. Hot-path and Extended remain diagnostic
+regimes for investigating affected subsystems and checking other platforms.
+The existing `bench_result.txt` is a single-machine report and must not be
+used as a cross-platform baseline.
 
 ## Connection Shutdown
 
