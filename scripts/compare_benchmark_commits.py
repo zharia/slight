@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import statistics
 import subprocess
@@ -75,6 +76,41 @@ def checkout_revision(repo: Path, revision: str, destination: Path) -> None:
     run(["git", "worktree", "add", "--detach", str(destination), revision], repo)
 
 
+def validate_samples(
+    samples: list[dict], expected: set[str], label: str, repetitions: int = 5
+) -> dict[str, list[float]]:
+    """Reject incomplete, duplicated, non-finite, or non-positive benchmark data."""
+    grouped: dict[str, list[float]] = {}
+    for sample in samples:
+        name = sample.get("benchmark")
+        if not isinstance(name, str) or not name:
+            raise RuntimeError(f"{label} contains a sample without a benchmark name")
+        try:
+            mean_ms = float(sample["mean_ms"])
+            iterations = int(sample["iterations"])
+        except (KeyError, TypeError, ValueError, OverflowError) as error:
+            raise RuntimeError(f"{label} contains malformed sample for {name!r}") from error
+        if not math.isfinite(mean_ms) or mean_ms <= 0 or iterations <= 0:
+            raise RuntimeError(
+                f"{label} contains invalid timing/iteration values for {name!r}: "
+                f"mean_ms={mean_ms!r}, iterations={iterations!r}"
+            )
+        grouped.setdefault(name, []).append(mean_ms)
+
+    actual = set(grouped)
+    if actual != expected:
+        raise RuntimeError(
+            f"{label} workload mismatch: missing={sorted(expected - actual)}, "
+            f"unexpected={sorted(actual - expected)}"
+        )
+    bad_counts = {name: len(values) for name, values in grouped.items() if len(values) != repetitions}
+    if bad_counts:
+        raise RuntimeError(
+            f"{label} expected exactly {repetitions} repetitions per workload: {bad_counts}"
+        )
+    return grouped
+
+
 def benchmark(
     worktree: Path, label: str, revision: str, group: str | None, expected: set[str]
 ) -> dict[str, list[float]]:
@@ -83,19 +119,7 @@ def benchmark(
     ]
     output = run(command, worktree)
     samples = parse_samples(output)
-    grouped: dict[str, list[float]] = {}
-    for sample in samples:
-        grouped.setdefault(sample["benchmark"], []).append(sample["mean_ms"])
-    if set(grouped) != expected:
-        raise RuntimeError(
-            f"{label} ({revision}) workload mismatch: "
-            f"missing={sorted(expected - set(grouped))}, "
-            f"unexpected={sorted(set(grouped) - expected)}"
-        )
-    bad_counts = {name: len(values) for name, values in grouped.items() if len(values) < 5}
-    if bad_counts:
-        raise RuntimeError(f"{label} did not produce five repetitions per workload: {bad_counts}")
-    return grouped
+    return validate_samples(samples, expected, f"{label} ({revision})")
 
 
 def median(values: list[float]) -> float:
@@ -108,6 +132,10 @@ def classify_comparison(
     threshold_percent: float,
     minimum_absolute_ms: float,
 ) -> tuple[str, float, float, float]:
+    if not changes or len(changes) != len(absolute_changes):
+        raise ValueError("comparison requires equally sized, non-empty paired samples")
+    if any(not math.isfinite(value) for value in changes + absolute_changes):
+        raise ValueError("comparison samples must all be finite")
     median_change = median(changes)
     median_absolute_change = median(absolute_changes)
     pair_spread = max(changes) - min(changes)
