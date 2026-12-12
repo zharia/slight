@@ -1,7 +1,22 @@
 """Tests for robust benchmark regression classification."""
 import unittest
 
-from scripts.compare_benchmark_commits import classify_comparison, validate_samples
+from scripts.compare_benchmark_commits import classify_comparison, count_report_rows, validate_samples
+
+
+class ReportShapeTests(unittest.TestCase):
+    def test_counts_valid_and_malformed_benchmark_rows(self):
+        report = """
+| name | metric (ms) | iters | min (ms) | mean (ms) | max (ms) | total (ms) |
+|------|-------------|-------|----------|-----------|----------|------------|
+| connect_overhead | 0.01 | 100 | 0.009 | 0.01 | 0.011 | 1.0 |
+| execute_batch | BROKEN | 100 | 0.009 | 0.01 | 0.011 | 1.0 |
+"""
+        self.assertEqual(count_report_rows(report), 2)
+
+    def test_ignores_header_and_separator(self):
+        report = "| name | metric | iters | min | mean | max | duration |\\n|------|------|------|------|------|------|------|\\n"
+        self.assertEqual(count_report_rows(report), 0)
 
 
 class SampleValidationTests(unittest.TestCase):
@@ -88,6 +103,16 @@ class ClassificationTests(unittest.TestCase):
         )
         self.assertEqual(status, "regression")
         self.assertAlmostEqual(median_change, 13.0)
+
+    def test_consistent_improvement_is_not_a_regression(self):
+        status, median_change, _, _ = classify_comparison(
+            [-18.0, -15.0, -17.0],
+            [-0.01, -0.009, -0.011],
+            threshold_percent=10.0,
+            minimum_absolute_ms=0.0005,
+        )
+        self.assertEqual(status, "pass")
+        self.assertLess(median_change, 0.0)
 
     def test_moderate_slowdown_is_advisory(self):
         status, _, _, _ = classify_comparison(
