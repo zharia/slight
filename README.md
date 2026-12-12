@@ -117,8 +117,15 @@ Three regimes are available:
 
 Hot-path groups are `connection`, `execute`, `statement`, `query`,
 `transaction`, `functions`, and `vtab`. The core regime currently covers
-connection creation, single and batch execution, statement preparation,
-positional binding, raw row iteration, and transaction commit.
+connection creation, single and batch stable-key writes, statement preparation,
+positional binding, raw row iteration, and transaction commit. Write benchmarks
+reuse a fixed connection and primary-key dataset; `INSERT OR REPLACE` keeps the
+workload bounded across iterations. Their measurements exclude connection and
+schema setup and represent replacement writes rather than fresh-row insertion.
+Query and CSV virtual-table benchmarks likewise reuse prebuilt, read-only data.
+UDF query benchmarks include function registration but exclude connection and
+dataset setup. These workload boundaries are documented in each benchmark
+module.
 
 GitHub Actions exposes these as independent workflows:
 
