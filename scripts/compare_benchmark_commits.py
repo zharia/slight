@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare slight Core benchmark performance between two Git revisions on one runner."""
+"""Compare Core or targeted Hot-path performance between Git revisions on one runner."""
 from __future__ import annotations
 
 import argparse
@@ -181,6 +181,11 @@ def main() -> int:
             f"{name:32} {changes[0]:+8.2f}% {changes[1]:+8.2f}% "
             f"{changes[2]:+8.2f}% median {median_change:+7.2f}%  {status}"
         )
+        if status == "advisory" and os.environ.get("GITHUB_ACTIONS") == "true":
+            print(
+                f"::warning title=Possible performance slowdown::"
+                f"{name} median slowdown is {median_change:.2f}%."
+            )
 
     result = {
         "schema_version": 1,
@@ -209,7 +214,7 @@ def main() -> int:
     args.output.write_text(json.dumps(result, indent=2) + "\n")
     print(f"\nComparison report: {args.output}")
     if regression:
-        print("Confirmed Core performance regression candidate.")
+        print("Confirmed performance regression candidate.")
         return 1
     return 0
 
