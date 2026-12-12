@@ -34,7 +34,7 @@ def bench_connect_overhead(mut b: Bencher) raises:
         var conn = Connection.open_in_memory()
         conn^.close()
 
-    b.iter[do]()
+    b.iter(do)
 
 
 def bench_execute_single_insert(mut b: Bencher, mut conn: Connection) raises:
@@ -47,7 +47,7 @@ def bench_execute_single_insert(mut b: Bencher, mut conn: Connection) raises:
             (1, "row", 1.5),
         )
 
-    b.iter[do]()
+    b.iter(do)
 
 def _build_insert_sql[count: Int]() -> String:
     var sql = ""
@@ -63,4 +63,4 @@ def bench_execute_batch(mut b: Bencher, mut conn: Connection) raises:
     def do() raises {mut conn}:
         conn.execute_batch(sql)
 
-    b.iter[do]()
+    b.iter(do)
