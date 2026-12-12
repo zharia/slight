@@ -101,6 +101,27 @@ def median(values: list[float]) -> float:
     return statistics.median(values)
 
 
+def classify_comparison(
+    changes: list[float],
+    absolute_changes: list[float],
+    threshold_percent: float,
+    minimum_absolute_ms: float,
+) -> tuple[str, float, float, float]:
+    median_change = median(changes)
+    median_absolute_change = median(absolute_changes)
+    pair_spread = max(changes) - min(changes)
+    if (
+        median_change > threshold_percent
+        and median_absolute_change > minimum_absolute_ms
+    ):
+        status = "regression"
+    elif median_change > threshold_percent / 2:
+        status = "advisory"
+    else:
+        status = "pass"
+    return status, median_change, median_absolute_change, pair_spread
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline", required=True, help="Git revision to use as the baseline")
@@ -155,19 +176,14 @@ def main() -> int:
         absolute_changes = [
             candidate_pair[i] - baseline_pair[i] for i in range(3)
         ]
-        median_change = median(changes)
-        median_absolute_change = median(absolute_changes)
-        pair_spread = max(changes) - min(changes)
-        if (
-            median_change > args.threshold_percent
-            and median_absolute_change > args.minimum_absolute_ms
-        ):
-            status = "regression"
+        status, median_change, median_absolute_change, pair_spread = classify_comparison(
+            changes,
+            absolute_changes,
+            args.threshold_percent,
+            args.minimum_absolute_ms,
+        )
+        if status == "regression":
             regression = True
-        elif median_change > args.threshold_percent / 2:
-            status = "advisory"
-        else:
-            status = "pass"
         comparisons.append({
             "benchmark": name,
             "baseline_median_ms": baseline_pair,
