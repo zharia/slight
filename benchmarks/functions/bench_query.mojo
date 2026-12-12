@@ -6,13 +6,11 @@ Measures the cost of:
 - Struct reflection     — `stmt.query[T]()` mapping each row via struct reflection.
 - one_row              — single-row convenience path on `Connection`.
 
-Each `do()` closure builds its own 200-row table from scratch -- capturing a
-`Connection`/`Statement` from the outer function scope into the closure passed
-to `Bencher.iter` triggers a `SQLITE_MISUSE` crash specific to the benchmark
-harness, so table setup is included in every measurement here (mirroring how
-`bench_csvtab.mojo` rebuilds its virtual table on every iteration). Subtract
-`bench_query_raw_rows` from the others to estimate the relative cost of each
-mapping strategy over the same fixed table-setup cost.
+The harness creates and populates a fixed 200-row table before timing. Each
+iteration prepares a fresh statement against that unchanged table. Thus the
+measurements include statement preparation and row traversal/mapping, but
+exclude connection, schema, and data setup. The one-row case uses the same
+fixed dataset.
 
 Run from the workspace root::
 
