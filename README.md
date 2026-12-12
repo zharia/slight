@@ -103,123 +103,16 @@ The library is resolved in this order:
 
 ## Performance benchmarking
 
-Performance benchmarks are deliberately separate from the build and standard
-correctness-test workflows. A normal build or test run never invokes a
-performance regime.
+Performance benchmarks are separate from ordinary build and correctness CI.
+The project provides Core, Hot-path, and Extended diagnostic regimes, plus a
+push-triggered same-runner regression comparison for benchmark-relevant changes
+to `main`. The benchmark harness has its own compile and validation workflow;
+it does not execute timing benchmarks.
 
-Three regimes are available:
-
-| Regime | Command | Execution policy |
-| --- | --- | --- |
-| Core | `pixi run benchmarks-core` | Small representative set; scheduled daily or manually dispatched |
-| Hot-path | `pixi run benchmarks-hot-path --group statement` | One selected benchmark family; manually dispatched |
-| Extended | `pixi run benchmarks-extended` | Complete benchmark suite; scheduled weekly or manually dispatched |
-
-Hot-path groups are `connection`, `execute`, `statement`, `query`,
-`transaction`, `functions`, and `vtab`. The core regime currently covers
-connection creation, single and batch stable-key writes, statement preparation,
-positional binding, raw row iteration, and transaction commit. Write benchmarks
-reuse a fixed connection and primary-key dataset; `INSERT OR REPLACE` keeps the
-workload bounded across iterations. Their measurements exclude connection and
-schema setup and represent replacement writes rather than fresh-row insertion.
-Query and CSV virtual-table benchmarks likewise reuse prebuilt, read-only data.
-UDF query benchmarks include function registration but exclude connection and
-dataset setup. These workload boundaries are documented in each benchmark
-module.
-
-GitHub Actions exposes these as independent workflows:
-
-- **Performance - Core** runs daily on Linux x86-64 and can be dispatched manually.
-- **Performance - Hot Path** is manually dispatched with one selected group.
-- **Performance - Extended** runs weekly across Linux x86-64, Linux ARM64, and
-  macOS ARM64, and can be dispatched manually.
-
-Each workflow retains three complementary artifacts:
-
-- The textual benchmark report for human inspection.
-- `benchmark-environment.json`, containing the commit and Actions run identity,
-  runner image, operating system, kernel, CPU details, Mojo/Pixi versions, and
-  the SQLite package version installed in the Pixi environment.
-- `benchmark-results.json`, containing one structured record for every
-  individual repetition, including the benchmark name, repetition number,
-  iteration count, and timing measurements.
-
-The structured records preserve the individual samples; they do not collapse
-five repetitions into one mean. These files support inspection and reproducible
-comparisons. The environment file is a fingerprint of information exposed by
-the runner, not a guarantee of dedicated CPU time or isolation from cloud-host
-contention.
-
-Performance workflows do not share a GitHub Actions concurrency
-group. Each job runs on an isolated GitHub-hosted runner, so independent
-benchmark runs can proceed without contending for the same machine. This is
-intentional: GitHub Actions keeps at most one pending run per concurrency
-group, and a newer pending run can replace an older one. Avoiding a shared
-group ensures that relevant pushes and scheduled or manually dispatched
-benchmark runs are not silently displaced by unrelated benchmark workflows.
-
-The scheduled/manual Core, Hot-path, and Extended workflows are separate from
-ordinary build and correctness checks. The additional Core regression workflow
-is intentionally triggered by benchmark-relevant pushes to `main`. For each
-push it runs Core plus every affected Hot-path group. The changed-file mapping
-is maintained in `scripts/benchmark_affected_groups.py` and covered by unit
-tests: connection and low-level C changes conservatively exercise all groups;
-statement/binding and type changes exercise execute, statement, and query;
-row/result changes exercise query; transaction, UDF, and virtual-table changes
-exercise their respective groups. Unknown implementation modules default to
-all groups rather than silently receiving no targeted coverage. The
-benchmark-harness check validates the collector, comparator, impact mapping,
-and CLI without executing performance benchmarks. The existing
-`pixi run benchmarks` command remains available for the complete suite with
-its historical relative-report behaviour.
-
-### Interpreting the current results
-
-Each benchmark invocation performs five independent repetitions. The Core
-regression workflow runs three baseline and three candidate invocations on
-the same runner, yielding fifteen individual samples per revision and workload. This is a
-practical cloud-runner guard, not a claim that five repetitions alone establish
-statistical certainty.
-
-The **Performance Regression - Core** workflow runs when benchmark-relevant
-source or dependency files change on `main`. It compares the previous revision
-with the new revision on the same GitHub-hosted runner. The comparison uses three paired runs with alternating revision order
-(baseline/candidate, candidate/baseline, baseline/candidate), with five
-benchmark repetitions per invocation. The median of the three paired changes
-limits the influence of one unusually noisy cloud-runner observation.
-
-Each Core workload is evaluated independently using the median of five
-repetitions in each invocation, then the three paired percentage changes.
-Classification requires agreement across the paired runs:
-
-- **Regression:** at least two of three pairs exceed 10% slowdown and the
-  absolute timing floor of 0.0005 ms.
-- **Advisory:** absent a confirmed regression, at least two of three pairs
-  exceed 5% slowdown and the same absolute timing floor.
-- **Inconclusive:** pair-to-pair spread exceeds 20 percentage points and at
-  least one pair has an absolute timing change above the timing floor. This
-  fails the check rather than silently treating unreliable evidence as a pass.
-- **Pass:** none of the above conditions applies.
-
-The JSON report retains each pair's percentage and absolute timing changes,
-the median change, and pair spread. These are deliberately conservative
-initial thresholds, not a claim that cloud-runner noise has been fully
-characterised.
-
-When a change touches a subsystem with additional benchmarks, the same
-workflow also runs its corresponding Hot-path group: connection, execute,
-statement/binding, query mapping, transaction, scalar/aggregate/window
-functions, or virtual tables. Connection-layer and low-level C binding
-changes trigger all seven targeted groups because they can affect every
-higher-level path.
-Unrelated changes pay only the Core comparison cost.
-
-The check is intended as an early warning on direct pushes to `main`; it
-detects a regression after the push rather than preventing the commit. It
-covers Linux x86-64 Core workloads plus targeted subsystem workloads.
-Extended remains a scheduled cross-platform diagnostic regime.
-The existing `bench_result.txt` is a single-machine report and must not be
-used as a cross-platform baseline.
+See **[Performance benchmarking](docs/performance-benchmarks.md)** for the
+workload inventory, measurement boundaries, run schedules, platform coverage,
+artifact contents, affected-group mapping, comparison methodology, regression
+thresholds, and local commands.
 
 ## Connection Shutdown
 
