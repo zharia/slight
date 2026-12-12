@@ -104,13 +104,13 @@ class ClassificationTests(unittest.TestCase):
 
     def test_one_extreme_pair_cannot_create_regression(self):
         status, median_change, _, spread = classify_comparison(
-            [12.0, 13.0, -45.0],
-            [0.010, 0.011, -0.040],
+            [12.0, -45.0, 0.8],
+            [0.010, -0.040, 0.00004],
             threshold_percent=10.0,
             minimum_absolute_ms=0.0005,
         )
         self.assertEqual(status, "pass")
-        self.assertAlmostEqual(median_change, 12.0)
+        self.assertAlmostEqual(median_change, 0.8)
         self.assertGreater(spread, 50.0)
 
     def test_two_consistent_regression_pairs_are_sufficient(self):
