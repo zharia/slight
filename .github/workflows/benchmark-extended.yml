@@ -1,0 +1,43 @@
+name: Performance - Extended
+
+on:
+  schedule:
+    - cron: "41 3 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: performance-extended
+  cancel-in-progress: false
+
+jobs:
+  extended:
+    name: Extended benchmarks (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: linux-x86-64, os: ubuntu-latest }
+          - { target: linux-arm64, os: ubuntu-24.04-arm }
+          - { target: macos-arm64, os: macos-latest }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+      - name: Set up Pixi
+        uses: prefix-dev/setup-pixi@v0.11.3
+        with:
+          pixi-version: v0.77.1
+          cache: true
+      - name: Run extended benchmarks
+        run: pixi run benchmarks-extended | tee "benchmark-extended-${{ matrix.target }}.txt"
+      - name: Retain benchmark report
+        uses: actions/upload-artifact@v6
+        with:
+          name: benchmark-extended-${{ matrix.target }}
+          path: benchmark-extended-${{ matrix.target }}.txt
+          if-no-files-found: error
+          retention-days: 90
